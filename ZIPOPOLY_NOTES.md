@@ -1,0 +1,43 @@
+# Zipopoly game — notes for the nightly update
+
+Read this whole file before changing anything. Every night at 1 AM (Denver) one improvement ships.
+Carl decides the rules and the tiers. When unsure how something works in the real sport, don't guess:
+build something else that night and add the question to "Open questions" below.
+
+## Carl's game decisions (these override the rulebook where they differ)
+- The neutral ("dead") zone in the game is 10 ft (bigger than the rulebook's 4 ft), on purpose.
+- If both players are in the neutral zone at once, a tap battle (body check) decides the point.
+- Players stay back by the back of the hallway, pop forward, run up, hit, and come back.
+- First hit is an automatic pop; the player picks a side (Wall / Left / Middle / Right / Wall) and can hit in the air or after a bounce. No slow motion.
+- Serves use the power meter and are fast; they take skill.
+- Your player can miss: whiffs on fast balls (more for lower tiers), swinging at air, timing-based mishits.
+- Hallway: 12-inch bricks, white for the bottom 2 ft, darker gray up to the ceiling, gray carpet, no doors.
+- Players wear the clothes from their form — no jerseys or numbers. A small team-color wristband is fine.
+- Tiers are set by Carl only. Never change a player's tier/rating without Carl saying so.
+- Players with forms have custom powers and animations (Beckham kicks everything, Everett's Tuff Music, etc.). Don't remove or weaken them.
+- Doubles mode: 2v2, partner sets and calls, no double hits, rotating serve.
+
+## Official Rulebook v2.0 (Carl's)
+1. 75-ft hallway, ~10 ft ceiling, tennis ball. Goal: ball fully exits the opponent's end. Singles and doubles.
+2. Middle neutral zone; goal line at each end; ball must stay in bounds (walls and lines).
+3. Each team gets max 2 hits to return the ball. Singles: one player may use both. Doubles: each player one hit, no same player twice.
+4. Ball may bounce; walls may be used on purpose. Players may enter and camp in the neutral zone after the serve.
+5. No intentional contact/obstruction (game exception: the body-check tap battle). Clean single contacts; no catching or carrying.
+6. Spikes/slams allowed. Singles: if the ball accidentally hits the player right after their first hit, they still have one hit left.
+7. Serve: lowest-ranked player picks who serves first. Underhand. Must bounce exactly once on the server's side, then travel forward to the other side; walls OK after the bounce. Server in front of the goal line on serve = point to opponent. Serve stays until the serving team loses a point. Doubles: rotate servers in a consistent order.
+8. Points: ball exits opponent's end; opponent fails to return within 2 hits; opponent violation; opponent touches the ceiling (any time = point to the other team); ball stops = point to the team that did NOT touch it last.
+9. Sets to 5, win by 2; best of 3 sets.
+10. Let/replay for outside interference or agreed unfair disruption.
+11. Strategy: pop (set) then spike/drive; common shots: Pop, Spike, Sail.
+12. No time limit between hits.
+
+## Open questions for Carl
+(Nightly runs add questions here and send them to Carl. Move them to "Answers" once he replies.)
+- What does a "Sail" shot look like in real games? (high lob down the hallway? floor-skimming drive?)
+- In real games, how often does the ball get hit off the side walls on purpose, and is there a favorite trick shot?
+- Any trash talk lines, celebrations, or nicknames friends use that the game could show?
+
+## Answers from Carl
+
+## Nightly log
+- 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.

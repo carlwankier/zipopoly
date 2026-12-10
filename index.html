@@ -324,19 +324,13 @@ function label(name){const t=tex(256,64,(g,w,h)=>{g.fillStyle='rgba(13,27,46,.85
 function blob(r,op){const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),new THREE.MeshBasicMaterial({map:tex(64,64,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1,false),transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m}
 const SKINS=[0xf0c49a,0xe2b08a,0xc99a72,0xf3d0ae],HAIRS=[0x3a2a1e,0x5a3b22,0x1e1712,0x8a6a3a];
 function jerseyTex(col,num,trim,graphic){return tex(512,256,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);
-  // knit texture
+  // plain t-shirt knit: no numbers, no team stripes, just the clothes they asked for
   for(let y=0;y<h;y+=3)for(let x=(y%6?1:0);x<w;x+=3){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${.03+Math.random()*.04})`;g.fillRect(x,y,2,2)}
-  g.fillStyle=trim;g.fillRect(0,h-16,w,6);g.fillRect(0,4,w,5);
-  // side panels
-  g.fillStyle='rgba(0,0,0,.12)';g.fillRect(w*.22,0,w*.06,h);g.fillRect(w*.72,0,w*.06,h);
-  g.font="bold 96px 'Russo One',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';
-  const n=(x,s)=>{g.save();g.translate(x,h*.52);g.scale(s,1);g.lineWidth=9;g.strokeStyle=trim;g.strokeText(num,0,0);g.fillStyle='#fff';g.fillText(num,0,0);g.restore()};
-  if(graphic==='racing'){// checkered flag band + racing stripes across the front
-    const y0=h*.3,sq=12;for(let r=0;r<3;r++)for(let x=w*.36;x<w*.64;x+=sq){g.fillStyle=((x/sq|0)+r)%2?'#fff':'#111';g.fillRect(x,y0+r*sq,sq,sq)}
+  g.fillStyle='rgba(0,0,0,.1)';g.fillRect(0,h-10,w,4);// hem stitch
+  if(graphic==='racing'){const y0=h*.3,sq=12;for(let r=0;r<3;r++)for(let x=w*.36;x<w*.64;x+=sq){g.fillStyle=((x/sq|0)+r)%2?'#fff':'#111';g.fillRect(x,y0+r*sq,sq,sq)}
     g.fillStyle='#e8352a';g.fillRect(w*.38,y0+44,w*.24,10);g.fillStyle='#f2c230';g.fillRect(w*.38,y0+58,w*.24,6);
-    g.font="italic bold 30px 'Russo One',Impact,sans-serif";g.fillStyle='#fff';g.textAlign='center';g.fillText('RACING',w*.5,y0+92);n(0,.8);n(w,.8)}
-  else if(graphic==='utah'){g.font="bold 64px Georgia,serif";g.fillStyle='#fff';g.textAlign='center';g.fillText('UTAH',w*.5,h*.5);n(0,.8);n(w,.8)}
-  else{n(w*.5,.62);n(0,.8);n(w,.8)}// front (small) and back (big, wraps the seam)
+    g.font="italic bold 30px 'Russo One',Impact,sans-serif";g.fillStyle='#fff';g.textAlign='center';g.fillText('RACING',w*.5,y0+92)}
+  else if(graphic==='utah'){g.font="bold 64px Georgia,serif";g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('UTAH',w*.5,h*.5)}
   const sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,'rgba(255,255,255,.06)');sh.addColorStop(.6,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=sh;g.fillRect(0,0,w,h)})}
 const clothTex=tex(128,128,(g,w)=>{g.fillStyle='#808080';g.fillRect(0,0,w,w);for(let y=0;y<w;y+=2)for(let x=0;x<w;x+=2){const v=110+Math.random()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,1+(x+y)%2,1)}},6,6,false);
 const hairTex=tex(256,64,(g,w,h)=>{g.fillStyle='#777';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=80+Math.random()*120|0,x=Math.random()*w;g.strokeStyle=`rgb(${v},${v},${v})`;g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x+(Math.random()-.5)*8,h);g.stroke()}},4,2,false);
@@ -352,7 +346,7 @@ function model(team,name,pr){const g=new THREE.Group(),h=[...name].reduce((a,c)=
   const hex=pOut(pr,'shirt')||'#'+new THREE.Color(TEAM[team]).getHexString(),trim='#'+new THREE.Color(TEAM[team]).getHexString();
   const out=pr&&pr.parsed&&pr.parsed.outfit||{},txt=((pr&&pr.outfit&&pr.outfit.text)||'').toLowerCase(),baggy=out.baggy||/bagg|loose|oversiz|jorts/.test(txt);
   const skinC=pr&&SKIN[pr.skin]?hexInt(SKIN[pr.skin]):SKINS[h%4],hairC=pr&&HAIR[pr.hair]?hexInt(HAIR[pr.hair]):pr&&/^#[0-9a-f]{6}$/i.test(pr.hair)?hexInt(pr.hair):HAIRS[(h>>2)%4];
-  const shirt=std({map:jerseyTex(hex,num,trim,out.graphic),bumpMap:clothTex,bumpScale:.004,roughness:.82}),sleeve=std({color:hexInt(hex),bumpMap:clothTex,bumpScale:.004,roughness:.82}),trimM=std({color:TEAM[team],roughness:.7}),
+  const shirt=std({map:jerseyTex(hex,num,trim,out.graphic),bumpMap:clothTex,bumpScale:.004,roughness:.82}),sleeve=std({color:hexInt(hex),bumpMap:clothTex,bumpScale:.004,roughness:.82}),trimM=std({color:new THREE.Color(hexInt(hex)).multiplyScalar(.72),roughness:.8}),teamM=std({color:TEAM[team],roughness:.7}),
     shorts=std({color:pOut(pr,'shorts')?hexInt(pOut(pr,'shorts')):SHORTS[team],bumpMap:clothTex,bumpScale:.006,roughness:.85}),
     skin=std({color:skinC,roughness:.48}),lip=std({color:new THREE.Color(skinC).lerp(new THREE.Color(0x9a4a4a),.35).getHex(),roughness:.4}),
     hair=std({color:hairC,map:hairTex,bumpMap:hairTex,bumpScale:.01,roughness:.75}),shoe=std({color:pOut(pr,'shoes')?hexInt(pOut(pr,'shoes')):0xf4f4f4,roughness:.4}),
@@ -437,7 +431,7 @@ function model(team,name,pr){const g=new THREE.Group(),h=[...name].reduce((a,c)=
     add(limbGeo(.155,.115,.95,1.12),skin,0,-.02,0,a);// upper arm
     const el=new THREE.Group();el.position.y=-1.02;a.add(el);elbows.push(el);
     add(limbGeo(.12,.082,.82,1.1),skin,0,.04,0,el);// forearm
-    if(shirtless)add(new THREE.CylinderGeometry(.1,.1,.12,14),trimM,0,-.78,0,el);// team wristband
+    add(new THREE.CylinderGeometry(.1,.1,.12,14),teamM,0,-.78,0,el);// small team wristband so you can tell sides apart
     const hnd=new THREE.Group();hnd.position.y=-.9;el.add(hnd);
     add(new THREE.BoxGeometry(.15,.19,.075),skin,0,-.06,.01,hnd);
     for(let i=0;i<4;i++){const f=add(limbGeo(.026,.022,.13,1,8),skin,-.055+i*.037,-.15,.02,hnd);f.rotation.x=.35}
