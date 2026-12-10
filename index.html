@@ -286,11 +286,20 @@ function lockerCanvas(col,dark){return(g,w,h)=>{const top=h*.38;
   noise(g,w,h-top,1500,.08);g.fillStyle='#2a2a2a';g.fillRect(0,h-22,w,22)}}
 function lockerMat(col,dark,len){const c=lockerCanvas(col,dark),m=tex(256,1024,c,len/2.4,1);
   return std({map:m,bumpMap:m,bumpScale:.025,roughness:.5,metalness:.25,envMapIntensity:.7})}
+// one canvas = a 4 ft x 4 ft patch of running-bond brick (8" x 2 2/3" bricks)
+function brickCanvas(base,vary,mortar){return(g,w,h)=>{g.fillStyle=mortar;g.fillRect(0,0,w,h);noise(g,w,h,4000,.08);
+  const rows=18,bw=w/6,bh=h/rows;for(let r=0;r<rows;r++){const off=r%2?bw/2:0;for(let c=-1;c<7;c++){const x=c*bw+off,v=(Math.random()-.5)*vary;
+    g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v})`;g.fillRect(x+3,r*bh+3,bw-6,bh-5);
+    g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x+3,r*bh+3,bw-6,2);g.fillStyle='rgba(0,0,0,.1)';g.fillRect(x+3,r*bh+bh-4,bw-6,2)}}
+  noise(g,w,h,9000,.1)}}
+function brickMat(base,vary,mortar,ft,bump){const m=tex(512,512,brickCanvas(base,vary,mortar),(L+24)/4,ft/4);
+  return std({map:m,bumpMap:m,bumpScale:bump,roughness:.85,envMapIntensity:.4})}
+const BRICK_W=brickMat([233,230,222],14,'#bdb8ae',2,.03),BRICK_G=brickMat([92,96,102],16,'#8c9095',CEIL-2,-.03);
 const nearWall=[];
 for(const s of[-1,1]){const keep=m=>{if(s<0)nearWall.push(m);return m};
-  for(const[a,b2,col,dk]of[[-12,MID-NZ,'#3f72b8','#2b5288'],[MID+NZ,L+12,'#b94e4e','#8a3434']])
-    keep(plane(b2-a,CEIL,lockerMat(col,dk,b2-a),[s*HW,CEIL/2,(a+b2)/2],[0,-s*Math.PI/2,0]));
-  keep(plane(NZ*2,CEIL,std({map:tex(256,256,(g,w,h)=>{g.fillStyle='#dfe8bf';g.fillRect(0,0,w,h);noise(g,w,h,3000,.06);g.fillStyle='rgba(0,0,0,.1)';for(let y=0;y<h;y+=h/12)g.fillRect(0,y,w,2)},NZ*2/4,1),roughness:.9}),[s*HW,CEIL/2,MID],[0,-s*Math.PI/2,0]));
+  // brick walls: painted white brick for the bottom 2 ft, darker gray brick up to the ceiling
+  keep(plane(L+24,2,BRICK_W,[s*HW,1,L/2],[0,-s*Math.PI/2,0]));
+  keep(plane(L+24,CEIL-2,BRICK_G,[s*HW,2+(CEIL-2)/2,L/2],[0,-s*Math.PI/2,0]));
   keep(plane(L+24,.18,new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,.25,.2),toneMapped:false}),[s*(HW-.01),CEIL-.1,L/2],[0,-s*Math.PI/2,0],false));
   const base=new THREE.Mesh(new THREE.BoxGeometry(.06,.35,L+24),std({color:0x222222,roughness:.6}));base.position.set(s*(HW-.03),.175,L/2+2);base.receiveShadow=true;scene.add(base);keep(base)}
 // classroom doors
@@ -383,21 +392,13 @@ const TGT=7.6,PICK=1.6,TS=.3,target=new THREE.Mesh(new THREE.RingGeometry(.62,.8
 const laneM=new THREE.Mesh(new THREE.PlaneGeometry(HW,22),new THREE.MeshBasicMaterial({color:0x7cff6b,transparent:true,opacity:.28,depthWrite:false}));laneM.rotation.x=-Math.PI/2;scene.add(laneM);
 const aimLine=new THREE.Mesh(new THREE.PlaneGeometry(.18,1),new THREE.MeshBasicMaterial({color:0xd8f03c,transparent:true,opacity:.7,depthWrite:false}));aimLine.rotation.x=-Math.PI/2;scene.add(aimLine);
 let models=[],nearWallLockers=null;
-// ---- 3D lockers (instanced), props, light fixtures, dust ----
+// ---- props, light fixtures, dust ----
 const lockerDoor=tex(128,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#e8e8e8');gr.addColorStop(.5,'#ffffff');gr.addColorStop(1,'#d6d6d6');g.fillStyle=gr;g.fillRect(0,0,w,h);
   noise(g,w,h,2500,.06);for(const y0 of[24,h-96])for(let i=0;i<6;i++){g.fillStyle='#3a3a3a';g.fillRect(w*.25,y0+i*11,w*.5,5);g.fillStyle='rgba(255,255,255,.6)';g.fillRect(w*.25,y0+i*11+5,w*.5,1)}
   g.fillStyle='#c8c8c8';g.fillRect(w*.36,140,w*.28,22);g.fillStyle='#444';g.font='bold 15px Rubik,sans-serif';g.textAlign='center';
   g.fillStyle='#bbbbbb';g.fillRect(w-26,h*.45,12,60);g.fillStyle='#777';g.fillRect(w-22,h*.45+8,4,44);
   g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,3,h);g.fillRect(w-3,0,3,h);g.fillRect(0,0,w,3);g.fillRect(0,h-3,w,3)});
-{const LW=1.2,LH=6.1,doors=[[1,19],[-1,56],[1,58]],spots=[];
-  for(const s of[-1,1])for(const[a,b2,c]of[[-12,MID-NZ,0x3f72b8],[MID+NZ,L+12,0xb94e4e]])for(let z=a+LW/2;z<b2-LW/2;z+=LW){
-    if(doors.some(([ds,dz])=>ds===s&&Math.abs(z-dz)<2.2))continue;spots.push([s,z,c])}
-  const geo=new THREE.BoxGeometry(.16,LH,LW-.04),mat=std({map:lockerDoor,bumpMap:lockerDoor,bumpScale:.03,roughness:.42,metalness:.45,envMapIntensity:1});
-  for(const side of[-1,1]){const sp=spots.filter(x=>x[0]===side),im=new THREE.InstancedMesh(geo,mat,sp.length),o=new THREE.Object3D(),col=new THREE.Color();
-    sp.forEach(([s,z,c],i)=>{o.position.set(s*(HW-.08),.35+LH/2,z);o.updateMatrix();im.setMatrixAt(i,o.matrix);col.set(c).convertSRGBToLinear();col.offsetHSL(0,0,(Math.random()-.5)*.03);im.setColorAt(i,col)});
-    im.receiveShadow=true;scene.add(im);if(side<0)nearWall.push(im)}
-  const top=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,L+24),std({color:0x8a9a90,roughness:.6}));top.position.set(-HW+.15,.35+LH+.06,L/2+2);scene.add(top);nearWall.push(top);
-  const top2=top.clone();top2.position.x=HW-.15;scene.add(top2)}
+
 // fluorescent fixtures with diffusers
 {const fx=new THREE.BoxGeometry(2.4,.18,1.35),frame=std({color:0xd9dde2,roughness:.4,metalness:.5});
   const diff=new THREE.MeshBasicMaterial({color:new THREE.Color(4.2,4.05,3.7),toneMapped:false});
