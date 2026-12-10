@@ -152,7 +152,7 @@ const $=s=>document.querySelector(s),ui=$('#ui'),pbtn=$('#pause'),hudEl=$('#hud'
 if(!window.THREE){ui.innerHTML='<p class="load">Couldn\'t load the 3D engine. Check your connection and reload.</p>';throw 0}
 // ---------- rules constants (Rulebook v2.0) ----------
 const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
-const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Tyson',3,'A'],['Benson',4,'A'],['Boston',5,'B'],['Nathan',6,'B'],['Zac',7,'B'],['Carl',8,'C'],['Casen',9,'C'],['Ben',10,'C'],['Kade',11,'C'],['Coleson',12,'C'],['Everett',13,'C'],['Dax',14,'D'],['Beckham',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
+const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'B'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
   .map(([n,r,t])=>({n,r,t,sk:r?Math.max(.18,.97-(r-1)*.052):.5}));
 let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('zipopoly')||'{}'))}catch(e){}
@@ -323,52 +323,115 @@ function label(name){const t=tex(256,64,(g,w,h)=>{g.fillStyle='rgba(13,27,46,.85
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(2.6,.65,1);return s}
 function blob(r,op){const m=new THREE.Mesh(new THREE.CircleGeometry(r,24),new THREE.MeshBasicMaterial({map:tex(64,64,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1,false),transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m}
 const SKINS=[0xf0c49a,0xe2b08a,0xc99a72,0xf3d0ae],HAIRS=[0x3a2a1e,0x5a3b22,0x1e1712,0x8a6a3a];
-function jerseyTex(col,num){return tex(512,256,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);noise(g,w,h,6000,.07);
-  g.fillStyle='rgba(255,255,255,.9)';g.fillRect(0,0,w,10);g.fillRect(0,h-14,w,6);
-  g.font="bold 104px 'Russo One',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';
-  for(const u of[.25,.75]){g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.35)';g.strokeText(num,w*u,h*.55);g.fillStyle='#fff';g.fillText(num,w*u,h*.55)}
-  g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=2;for(let x=0;x<w;x+=6){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}})}
+function jerseyTex(col,num,trim){return tex(512,256,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);
+  // knit texture
+  for(let y=0;y<h;y+=3)for(let x=(y%6?1:0);x<w;x+=3){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${.03+Math.random()*.04})`;g.fillRect(x,y,2,2)}
+  g.fillStyle=trim;g.fillRect(0,h-16,w,6);g.fillRect(0,4,w,5);
+  // side panels
+  g.fillStyle='rgba(0,0,0,.12)';g.fillRect(w*.22,0,w*.06,h);g.fillRect(w*.72,0,w*.06,h);
+  g.font="bold 96px 'Russo One',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';
+  const n=(x,s)=>{g.save();g.translate(x,h*.52);g.scale(s,1);g.lineWidth=9;g.strokeStyle=trim;g.strokeText(num,0,0);g.fillStyle='#fff';g.fillText(num,0,0);g.restore()};
+  n(w*.5,.62);n(0,.8);n(w,.8);// front (small) and back (big, wraps the seam)
+  const sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,'rgba(255,255,255,.06)');sh.addColorStop(.6,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=sh;g.fillRect(0,0,w,h)})}
+const clothTex=tex(128,128,(g,w)=>{g.fillStyle='#808080';g.fillRect(0,0,w,w);for(let y=0;y<w;y+=2)for(let x=0;x<w;x+=2){const v=110+Math.random()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,1+(x+y)%2,1)}},6,6,false);
+const hairTex=tex(256,64,(g,w,h)=>{g.fillStyle='#777';g.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=80+Math.random()*120|0,x=Math.random()*w;g.strokeStyle=`rgb(${v},${v},${v})`;g.lineWidth=1;g.beginPath();g.moveTo(x,0);g.lineTo(x+(Math.random()-.5)*8,h);g.stroke()}},4,2,false);
+// a smooth, slightly muscular limb that hangs down from y=0 to y=-len (rounded ends)
+function limbGeo(rT,rB,len,bulge=1.06,seg=18){const p=[];
+  for(let i=0;i<=6;i++){const a=-Math.PI/2+i/6*Math.PI/2;p.push(new THREE.Vector2(Math.max(.001,rB*Math.cos(a)),-len+rB*Math.sin(a)*.8))}
+  p.push(new THREE.Vector2(Math.max(rT,rB)*bulge,-len*.38));
+  for(let i=0;i<=6;i++){const a=i/6*Math.PI/2;p.push(new THREE.Vector2(Math.max(.001,rT*Math.cos(a)),rT*Math.sin(a)*.8))}
+  return new THREE.LatheGeometry(p,seg)}
+const lathe=(pts,seg=28,start=-Math.PI)=>new THREE.LatheGeometry(pts.slice().sort((a,b)=>a[1]-b[1]).map(([r,y])=>new THREE.Vector2(r,y)),seg,start);
+const EYES=[0x5b3a1e,0x3d6aa8,0x4f7a3a,0x2a1a10];
 function model(team,name,pr){const g=new THREE.Group(),h=[...name].reduce((a,c)=>a+c.charCodeAt(0),0),ro=ROSTER.find(o=>o.n===name),num=ro&&ro.r?String(ro.r):'0';
-  const hex=pOut(pr,'shirt')||'#'+new THREE.Color(TEAM[team]).getHexString();
-  const shirt=std({map:jerseyTex(hex,num),roughness:.78}),sleeve=std({color:TEAM[team],roughness:.78}),shorts=std({color:pOut(pr,'shorts')?hexInt(pOut(pr,'shorts')):SHORTS[team],roughness:.8}),
-    skin=std({color:pr&&SKIN[pr.skin]?hexInt(SKIN[pr.skin]):SKINS[h%4],roughness:.55}),hair=std({color:pr&&HAIR[pr.hair]?hexInt(HAIR[pr.hair]):pr&&/^#[0-9a-f]{6}$/i.test(pr.hair)?hexInt(pr.hair):HAIRS[(h>>2)%4],roughness:.95}),shoe=std({color:pOut(pr,'shoes')?hexInt(pOut(pr,'shoes')):0xf4f4f4,roughness:.45}),sole=std({color:0x2b2b2b,roughness:.9}),
-    sock=std({color:0xffffff,roughness:.9}),stripe=std({color:TEAM[team],roughness:.9}),eye=std({color:0x1a1a1a,roughness:.2});
+  const hex=pOut(pr,'shirt')||'#'+new THREE.Color(TEAM[team]).getHexString(),trim='#'+new THREE.Color(TEAM[team]).getHexString();
+  const out=pr&&pr.parsed&&pr.parsed.outfit||{},txt=((pr&&pr.outfit&&pr.outfit.text)||'').toLowerCase(),baggy=out.baggy||/bagg|loose|oversiz|jorts/.test(txt);
+  const skinC=pr&&SKIN[pr.skin]?hexInt(SKIN[pr.skin]):SKINS[h%4],hairC=pr&&HAIR[pr.hair]?hexInt(HAIR[pr.hair]):pr&&/^#[0-9a-f]{6}$/i.test(pr.hair)?hexInt(pr.hair):HAIRS[(h>>2)%4];
+  const shirt=std({map:jerseyTex(hex,num,trim),bumpMap:clothTex,bumpScale:.004,roughness:.82}),sleeve=std({color:hexInt(hex),bumpMap:clothTex,bumpScale:.004,roughness:.82}),trimM=std({color:TEAM[team],roughness:.7}),
+    shorts=std({color:pOut(pr,'shorts')?hexInt(pOut(pr,'shorts')):SHORTS[team],bumpMap:clothTex,bumpScale:.006,roughness:.85}),
+    skin=std({color:skinC,roughness:.48}),lip=std({color:new THREE.Color(skinC).lerp(new THREE.Color(0x9a4a4a),.35).getHex(),roughness:.4}),
+    hair=std({color:hairC,map:hairTex,bumpMap:hairTex,bumpScale:.01,roughness:.75}),shoe=std({color:pOut(pr,'shoes')?hexInt(pOut(pr,'shoes')):0xf4f4f4,roughness:.4}),
+    sole=std({color:0xe8e4da,roughness:.8}),tread=std({color:0x2b2b2b,roughness:.95}),sock=std({color:0xf7f7f7,bumpMap:clothTex,bumpScale:.004,roughness:.95}),
+    white=std({color:0xf8f8f4,roughness:.2}),iris=std({color:EYES[(h>>3)%4],roughness:.25}),pupil=std({color:0x080808,roughness:.1});
   const add=(geo,m,x,y,z,par=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;par.add(o);return o};
-  const cyl=(rt,rb,len,seg=16)=>new THREE.CylinderGeometry(rt,rb,len,seg);
+  const B=baggy?1.14:1;
+  // ---- legs: hip -> knee -> ankle, with shorts, socks and real-looking sneakers
   const knees=[],ankles=[];
-  const legs=[-1,1].map(s=>{const hip=new THREE.Group();hip.position.set(s*.25,2.7,0);
-    add(cyl(.26,.23,.95),shorts,0,-.4,0,hip);add(cyl(.17,.15,.55),skin,0,-.95,0,hip);
+  const legs=[-1,1].map(s=>{const hip=new THREE.Group();hip.position.set(s*.24,2.7,0);
+    add(limbGeo(.22,.16,1.15,1.08),skin,0,0,0,hip);
+    const sh=add(lathe([[.24*B,.12],[.27*B,0],[.27*B,-.5],[.25*B*1.04,-(baggy?1.05:.9)],[.22*B,-(baggy?1.06:.91)]],22),shorts,0,0,0,hip);
     const knee=new THREE.Group();knee.position.y=-1.25;hip.add(knee);knees.push(knee);
-    add(new THREE.SphereGeometry(.15,12,10),skin,0,0,0,knee);add(cyl(.145,.11,.85),skin,0,-.42,0,knee);
-    add(cyl(.12,.115,.38),sock,0,-.98,0,knee);add(cyl(.124,.124,.05),stripe,0,-.86,0,knee);
+    add(limbGeo(.155,.1,1.05,1.14),skin,0,.05,0,knee);// calf
+    add(lathe([[.112,-.66],[.118,-.85],[.112,-1.06],[.001,-1.07]],16),sock,0,0,0,knee);
+    add(new THREE.TorusGeometry(.115,.014,6,18),trimM,0,-.7,0,knee).rotation.x=Math.PI/2;
     const ank=new THREE.Group();ank.position.y=-1.15;knee.add(ank);ankles.push(ank);
-    add(new THREE.BoxGeometry(.33,.22,.68),shoe,0,-.1,.12,ank);add(new THREE.BoxGeometry(.36,.07,.72),sole,0,-.22,.12,ank);
-    add(new THREE.SphereGeometry(.17,12,8,0,Math.PI*2,0,Math.PI/2),shoe,0,-.02,.38,ank).scale.set(1,.7,1);
+    // sneaker: rounded upper, toe box, midsole, tread, heel tab, side stripe
+    const up2=add(new THREE.SphereGeometry(.2,18,12),shoe,0,-.07,.13,ank);up2.scale.set(.82,.6,1.75);
+    add(new THREE.BoxGeometry(.3,.1,.62),sole,0,-.2,.14,ank);add(new THREE.BoxGeometry(.31,.03,.64),tread,0,-.26,.14,ank);
+    add(new THREE.SphereGeometry(.15,12,8,0,Math.PI*2,0,Math.PI/2),sole,0,-.2,.43,ank).scale.set(1,.5,.9);
+    add(new THREE.BoxGeometry(.3,.08,.32),trimM,0,-.08,.13,ank).scale.set(1.02,1,1);// side stripe
+    add(new THREE.BoxGeometry(.14,.14,.06),shoe,0,0,-.16,ank);// heel tab
+    for(let i=0;i<3;i++)add(new THREE.BoxGeometry(.13,.015,.02),white,0,.05-i*.02,.24+i*.07,ank).rotation.x=-.5;// laces
     g.add(hip);return hip});
+  // pelvis / waistband
+  add(lathe([[.001,2.5],[.42*B,2.55],[.46*B,2.75],[.45*B,2.98],[.001,2.98]],26),shorts,0,0,0).scale.z=.7;
+  add(new THREE.TorusGeometry(.44*B,.035,6,26),shorts,0,2.98,0).rotation.x=Math.PI/2;
+  // ---- upper body (leans and twists as one)
   const up=new THREE.Group();up.position.y=2.75;g.add(up);const U=2.75;
-  const torso=add(cyl(.53,.44,2.05,24),shirt,0,3.68-U,0,up);torso.scale.z=.62;
-  add(new THREE.SphereGeometry(.53,20,10,0,Math.PI*2,0,Math.PI/2),sleeve,0,4.7-U,0,up).scale.set(1,.38,.62);
-  add(cyl(.16,.18,.36),skin,0,4.9-U,0,up);
+  const tor=add(lathe([[.001,.08],[.45*B,.12],[.46*B,.35],[.42*B,.75],[.48*B,1.15],[.53*B,1.48],[.5*B,1.72],[.34,1.9],[.2,1.97],[.001,1.98]],32),shirt,0,0,0,up);tor.scale.z=.62;
+  add(new THREE.TorusGeometry(.19,.022,8,24),trimM,0,1.95,.01,up).rotation.x=Math.PI/2.2;// collar
+  add(limbGeo(.15,.16,.38,1),skin,0,2.27,0,up);// neck
+  // ---- head: shaped skull and jaw, face, ears, hair  (head coords: chin .05, mouth .26, nose .37, eyes .48, brows .56, hairline .66, top .91)
   const head=new THREE.Group();head.position.y=4.95-U;up.add(head);const HY=4.95;
-  add(new THREE.SphereGeometry(.46,24,18),skin,0,5.35-HY,0,head).scale.set(.94,1.06,1);
-  const hs=(h>>4)%3;// hair style: short cap, fuller, buzz
-  const bald=pr&&pr.hair==='bald';const cap=add(new THREE.SphereGeometry(hs===1?.5:.482,24,12,0,Math.PI*2,0,Math.PI*(hs===2?.42:.56)),hair,0,5.4-HY,-.03,head);if(hs===1)cap.scale.set(1,1.08,1.04);if(bald)cap.visible=false;
-  {const hat=pr&&pr.parsed&&pr.parsed.outfit&&pr.parsed.outfit.hat,hc=std({color:pOut(pr,'hat_color')?hexInt(pOut(pr,'hat_color')):TEAM[team],roughness:.8});
-   if(hat==='cap'){add(new THREE.SphereGeometry(.5,20,10,0,Math.PI*2,0,Math.PI/2),hc,0,5.42-HY,0,head);add(new THREE.CylinderGeometry(.42,.42,.04,20,1,false,-Math.PI/2,Math.PI),hc,0,5.45-HY,.25,head).scale.set(1,1,1.2)}
-   else if(hat==='beanie'){add(new THREE.SphereGeometry(.51,20,12,0,Math.PI*2,0,Math.PI*.55),hc,0,5.42-HY,0,head);add(new THREE.SphereGeometry(.12,10,8),hc,0,5.95-HY,0,head)}
-   else if(hat==='headband'){const tb=add(new THREE.TorusGeometry(.47,.06,8,28),hc,0,5.52-HY,0,head);tb.rotation.x=Math.PI/2}
-   if(pr&&pr.parsed&&pr.parsed.outfit&&pr.parsed.outfit.glasses){const gl=std({color:0x111111,roughness:.15,metalness:.4});for(const s2 of[-1,1])add(new THREE.BoxGeometry(.24,.13,.05),gl,s2*.16,5.41-HY,.45,head);add(new THREE.BoxGeometry(.12,.03,.04),gl,0,5.43-HY,.46,head)}}
-  for(const s of[-1,1]){add(new THREE.SphereGeometry(.09,10,8),skin,s*.44,5.32-HY,0,head);add(new THREE.SphereGeometry(.05,10,8),eye,s*.15,5.4-HY,.41,head);
-    add(new THREE.BoxGeometry(.14,.03,.04),hair,s*.15,5.5-HY,.42,head)}
-  add(new THREE.SphereGeometry(.06,10,8),skin,0,5.3-HY,.45,head);
+  const sk=add(lathe([[.001,-.43],[.17,-.42],[.29,-.3],[.36,-.15],[.41,.02],[.44,.18],[.43,.34],[.36,.5],[.2,.6],[.001,.62]],32),skin,0,.4,0,head);sk.scale.set(.88,.82,1);
+  const fz=.42;
+  for(const s of[-1,1]){
+    const ew=add(new THREE.SphereGeometry(.062,14,10),white,s*.14,.48,fz-.035,head);ew.scale.set(1.15,.72,.55);
+    add(new THREE.SphereGeometry(.036,12,8),iris,s*.14,.48,fz-.002,head).scale.set(1,1,.45);
+    add(new THREE.SphereGeometry(.017,8,6),pupil,s*.14,.48,fz+.012,head);
+    const lid=add(new THREE.SphereGeometry(.066,14,6,0,Math.PI*2,0,Math.PI*.3),skin,s*.14,.49,fz-.04,head);lid.scale.set(1.15,.8,.6);
+    const br=add(new THREE.BoxGeometry(.15,.03,.035),hair,s*.145,.565,fz+.0,head);br.rotation.z=-s*.12;
+    const ear=add(new THREE.SphereGeometry(.09,12,10),skin,s*.37,.45,-.03,head);ear.scale.set(.42,1.15,.75);
+    add(new THREE.SphereGeometry(.035,10,8),skin,s*.045,.355,fz+.01,head).scale.set(1,.7,.8);
+  }
+  const nose=add(new THREE.SphereGeometry(.04,12,10),skin,0,.375,fz+.012,head);nose.scale.set(.9,1.25,1);
+  add(new THREE.BoxGeometry(.034,.11,.035),skin,0,.43,fz-.006,head).rotation.x=-.2;
+  add(new THREE.SphereGeometry(.07,16,8),lip,0,.262,.345,head).scale.set(1,.2,.32);
+  add(new THREE.SphereGeometry(.04,10,8),skin,0,.14,.245,head).scale.set(1.6,.8,.8);
+  const bald=pr&&pr.hair==='bald',hs=(h>>4)%3,hairG=new THREE.Group();head.add(hairG);
+  if(!bald){const R=hs===2?.45:hs===1?.47:.46;
+    const cap=add(new THREE.SphereGeometry(R,32,16,0,Math.PI*2,0,Math.PI*.5),hair,0,.5,0,hairG);cap.scale.set(.95,hs===1?1.12:1.04,1.1);cap.rotation.x=-.32;
+    const back=add(new THREE.SphereGeometry(R*.985,28,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.5,-.01,hairG);back.scale.set(.95,1,1.1);back.rotation.x=-1.05;
+    for(const s of[-1,1]){const sb=add(new THREE.SphereGeometry(.1,10,8),hair,s*.355,.52,.12,hairG);sb.scale.set(.35,1.2,.9)}// sideburns
+    if(hs!==2){for(let i=0;i<9;i++){const a=(i/8-.5)*1.6,c=add(new THREE.SphereGeometry(.085+(i%3)*.012,10,8),hair,Math.sin(a)*.3,.73+(hs===1?.05:0)-Math.abs(a)*.04,Math.cos(a)*.31,hairG);c.scale.set(1.1,.55,.8);c.rotation.x=-.4}
+      const fr=add(new THREE.SphereGeometry(.17,16,8),hair,hs===1?.07:-.04,.8+(hs===1?.04:0),.3,hairG);fr.scale.set(1.55,.42,.75);fr.rotation.z=hs===1?-.22:.1;fr.rotation.x=-.3}
+    if(hs===1)for(let i=0;i<7;i++){const c=add(new THREE.SphereGeometry(.12,10,8),hair,(i-3)*.1,.9+(i%2)*.03,.0+((i*37)%5)*.05,hairG);c.scale.set(1,.6,1)}}
+  {const hat=out.hat,hc=std({color:pOut(pr,'hat_color')?hexInt(pOut(pr,'hat_color')):TEAM[team],bumpMap:clothTex,bumpScale:.004,roughness:.8});
+   if(hat==='cap'){add(new THREE.SphereGeometry(.45,24,12,0,Math.PI*2,0,Math.PI/2),hc,0,.6,0,head).scale.set(.93,.82,1.06);
+     const bill=add(new THREE.CylinderGeometry(.36,.36,.03,24,1,false,-Math.PI/2,Math.PI),hc,0,.62,.28,head);bill.scale.set(.95,1,1.15);bill.rotation.x=.1;
+     add(new THREE.SphereGeometry(.045,8,6),hc,0,.97,0,head)}
+   else if(hat==='beanie'){add(new THREE.SphereGeometry(.45,24,12,0,Math.PI*2,0,Math.PI*.56),hc,0,.56,0,head).scale.set(.94,1.05,1.08);
+     add(new THREE.TorusGeometry(.415,.055,8,28),hc,0,.64,0,head).rotation.x=Math.PI/2;add(new THREE.SphereGeometry(.1,10,8),hc,0,1.06,0,head)}
+   else if(hat==='headband'){const tb=add(new THREE.TorusGeometry(.41,.045,8,28),hc,0,.66,.02,head);tb.rotation.x=Math.PI/2;tb.scale.set(.93,1.08,1)}
+   if(out.glasses){const gl=std({color:0x111111,roughness:.12,metalness:.5}),lens=std({color:0x1b2430,roughness:.05,metalness:.8,envMapIntensity:1.4});
+     for(const s2 of[-1,1]){const l=add(new THREE.BoxGeometry(.19,.1,.02),lens,s2*.14,.49,fz+.035,head);l.rotation.y=s2*.12;add(new THREE.BoxGeometry(.02,.02,.36),gl,s2*.33,.5,fz-.16,head)}
+     add(new THREE.BoxGeometry(.08,.02,.02),gl,0,.51,fz+.04,head)}}
+  // ---- arms: shoulder -> elbow -> hand with fingers
   const elbows=[];
-  const mkArm=side=>{const a=new THREE.Group();a.position.set(side*.67,4.55-U,0);
-    add(new THREE.SphereGeometry(.21,14,10),sleeve,0,0,0,a);add(cyl(.19,.17,.75),sleeve,0,-.38,0,a);add(cyl(.12,.11,.35),skin,0,-.85,0,a);
+  const mkArm=side=>{const a=new THREE.Group();a.position.set(side*.62*B,4.52-U,0);
+    add(new THREE.SphereGeometry(.175*B,16,12),sleeve,-side*.04,0,0,a);// shoulder
+    add(lathe([[.2*B,.05],[.2*B,-.2],[.19*B,-(baggy?.62:.5)],[.17*B,-(baggy?.64:.52)]],18),sleeve,0,0,0,a);
+    add(new THREE.TorusGeometry(.18*B,.02,6,18),trimM,0,-(baggy?.63:.51),0,a).rotation.x=Math.PI/2;
+    add(limbGeo(.155,.115,.95,1.12),skin,0,-.02,0,a);// upper arm
     const el=new THREE.Group();el.position.y=-1.02;a.add(el);elbows.push(el);
-    add(new THREE.SphereGeometry(.11,10,8),skin,0,0,0,el);add(cyl(.11,.09,.85),skin,0,-.45,0,el);add(new THREE.SphereGeometry(.13,12,10),skin,0,-.95,.02,el).scale.set(.8,1.1,.7);
+    add(limbGeo(.12,.082,.82,1.1),skin,0,.04,0,el);// forearm
+    const hnd=new THREE.Group();hnd.position.y=-.9;el.add(hnd);
+    add(new THREE.BoxGeometry(.15,.19,.075),skin,0,-.06,.01,hnd);
+    for(let i=0;i<4;i++){const f=add(limbGeo(.026,.022,.13,1,8),skin,-.055+i*.037,-.15,.02,hnd);f.rotation.x=.35}
+    const th=add(limbGeo(.03,.025,.12,1,8),skin,side*-.08,-.03,.04,hnd);th.rotation.z=side*.6;th.rotation.x=.3;
     up.add(a);return a};
   const hand=pr&&pr.hand==='left'?-1:1,arm=mkArm(hand),arm2=mkArm(-hand);
-  if(team){const lb=label(name);lb.position.y=6.7;g.add(lb)}
+  if(team){const lb=label(name);lb.position.y=6.8;g.add(lb)}
   g.traverse(o=>{if(o.material&&o.isMesh){o.material=o.material.clone()}});
   const hsc=((pr&&pr.height_in)||70)/70;g.scale.set(Math.sqrt(hsc),hsc,Math.sqrt(hsc));
   g.rotation.y=team?Math.PI:0;scene.add(g);return{hs:hand,g,legs,knees,ankles,elbows,arm,arm2,head,up,yaw:0,sh:blob(.95,.3)}}
@@ -829,6 +892,7 @@ function render(dt){
   if(M&&M.shake>0)cam.position.x+=(Math.random()-.5)*M.shake;
   cam.lookAt(...mix(la,lb));
   nearWall.forEach(m=>m.visible=camK<.15);
+  if(window.__camOv){const o=window.__camOv;cam.position.set(...o.p);cam.lookAt(...o.l)}
   ceilMat.emissive.setHex(M&&M.ceilFlash>0?0xff2020:0x000000);
   if(M){
     M.P.forEach((p,i)=>{const m=models[i];animate(p,m,dt);
