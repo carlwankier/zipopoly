@@ -225,9 +225,9 @@ function sim(s,T,serveTeam){const o={x:s.x,y:s.y,z:s.z,vx:s.vx,vy:s.vy,vz:s.vz},
     if(o.y===0&&Math.hypot(o.vx,o.vz)<.6){r.dead=1;break}}
   return r}
 // a "shot" is just side (-1 left … 1 right), power (0…1) and whether it's a pop-up; the game works out a safe, low arc
-function shotVel(b,team,shot){const dir=team?-1:1;
+function shotVel(b,team,shot,pl){pl=pl||(M&&M.P.find(q=>q.team===team));const dir=team?-1:1;
   if(shot.pop){const vy=Math.min(15,Math.sqrt(Math.max(4,(8.8-b.y))*64));return{vx:-b.x*.6,vy,vz:dir*5.5}}
-  const tx=Math.abs(shot.side)>1.3?Math.sign(shot.side)*(HW+2.5):shot.side*(HW-.7),tz=team?0:L,dx=tx-b.x,dz=tz-b.z,n=Math.hypot(dx,dz)||1,vh=(26+46*shot.pow)*(M?MD(M.P[team],'power')*(.9+.14*M.P[team].sk)*(1+.07*ST(M.P[team]).pow)*(AB(M.P[team])==='cannon'&&!shot.pop?1.12:1)*(Math.abs(shot.side)>1.3?1+.06*ST(M.P[team]).wal+(AB(M.P[team])==='wall'?.12:0):1):1);
+  const tx=Math.abs(shot.side)>1.3?Math.sign(shot.side)*(HW+2.5):shot.side*(HW-.7),tz=team?0:L,dx=tx-b.x,dz=tz-b.z,n=Math.hypot(dx,dz)||1,vh=(26+46*shot.pow)*(M?MD(pl,'power')*(.9+.14*pl.sk)*(1+.07*ST(pl).pow)*(AB(pl)==='cannon'&&!shot.pop?1.12:1)*(Math.abs(shot.side)>1.3?1+.06*ST(pl).wal+(AB(pl)==='wall'?.12:0):1):1);
   const D=clamp(16+22*shot.pow,12,40)*(Math.abs(shot.side)>1.3?.7:1),t=D/vh;let vy=(16*t*t-b.y)/t;
   if(vy>0&&b.y+vy*vy/64>8.4)vy=Math.sqrt(Math.max(0,(8.4-b.y))*64);
   return{vx:dx/n*vh,vy,vz:dz/n*vh}}
@@ -512,7 +512,7 @@ addEventListener('resize',resize);resize();
 // ---------- match ----------
 let M=null,drag=null,keyAim=0;
 const mkP=(team,name,ai,sk,ro)=>({team,name,ai,sk,st:statsFor(ro&&ro.prof),ab:abOf(ro&&ro.prof),prof:ro&&ro.prof,hs:((ro&&ro.prof&&ro.prof.height_in)||70)/70,x:0,z:0,y:0,vx:0,vz:0,vy:0,dir:team?-1:1,swing:0,cool:0,shot:null,bestD:9,anim:0,react:0,swingVis:0,popped:0,wait:0});
-const homeZ=p=>p.team?L-6-p.sk*2:6+p.sk*2;// after every hit, run back toward your own end to reset
+const homeZ=p=>(p.team?L-6-p.sk*2:6+p.sk*2)+(M&&M.dbl&&p.lane?p.dir*2:0);// after every hit, run back toward your own end to reset
 const moveSp=p=>(p.ai?13+7*p.sk:16+5*p.sk)*(p.confused?.82:1)*MD(p,'speed')*(1+.07*ST(p).spd)*(AB(p)==='feet'?1.15:1)*(clutchOn(p)?1.1:1);
 // ================= CUSTOM ABILITY ENGINE =================
 // Every player's special ability can be its own little program. A module is registered with
@@ -533,7 +533,7 @@ function burst(x,y,z,col,n=24,spd=9){const geo=new THREE.SphereGeometry(.07,6,4)
 function partStep(dt){for(let i=PARTS.length-1;i>=0;i--){const m=PARTS[i],d=m.userData;d.t+=dt;d.v.y-=14*dt;m.position.addScaledVector(d.v,dt);m.material.opacity=Math.max(0,1-d.t/d.life);
   if(d.t>d.life){scene.remove(m);m.material.dispose();PARTS.splice(i,1)}}}
 function actx(p){if(p._c)return p._c;const c={p,s:{},THREE,
-  get m(){return models[p.team]},get M(){return M},get ball(){return M.ball},get opp(){return M.P[1-p.team]},get t(){return p.act2?p.act2.t:0},
+  get m(){return models[M.P.indexOf(p)]},get M(){return M},get ball(){return M.ball},get opps(){return OPP(p)},get opp(){const os=OPP(p);return os.find(o=>!o.ai)||os[0]},get t(){return p.act2?p.act2.t:0},
   fx:(t,col)=>fx(t,col),tone,mat:(hex,o={})=>std(Object.assign({color:hex,roughness:.6},o)),shake:a=>{M.shake=Math.max(M.shake||0,a)},
   burst:(col,n,spd)=>burst(p.x,p.y+3,p.z,col,n,spd),
   attach(g){const m=c.m;m.g.children.forEach(ch=>{if(!ch.isSprite&&ch!==g)ch.visible=false});g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});m.g.add(g);c.s.__g=g},
@@ -597,30 +597,37 @@ defAbility('Everett',{label:'Tuff Music',desc:'A beat drops in the hallway: the 
   end(c){scene.remove(c.s.lt)}});
 // Shad: "Confusing everybody"
 const qTex=tex(128,64,(g,w,h)=>{g.font="bold 54px 'Russo One',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffd23f';g.strokeStyle='#3b1f5c';g.lineWidth=6;g.strokeText('???',w/2,h/2);g.fillText('???',w/2,h/2)},1,1,true);
-defAbility('Shad',{label:'Mass Confusion',desc:'Scrambles his opponent: their left and right swap, they react slower, and their aim goes everywhere.',
+defAbility('Shad',{label:'Mass Confusion',desc:'Scrambles his opponents: their left and right swap, they react slower, and their aim goes everywhere.',
   dur:8,
-  start(c){const o=c.opp;o.confused=true;c.fx('MASS CONFUSION','#b98aff');c.tone('triangle',700,300,.25,.08);setTimeout(()=>c.tone('triangle',300,700,.25,.08),220);
-    const sp=new c.THREE.Sprite(new c.THREE.SpriteMaterial({map:qTex,depthTest:false}));sp.scale.set(2,1,1);sp.position.y=7.6;c.s.sp=sp;models[o.team].g.add(sp);
-    if(!o.ai)setTimeout(()=>fx('Confused! Left and right are swapped','#b98aff'),700)},
-  update(c,dt){if(c.s.sp){c.s.sp.position.x=Math.sin(c.t*5)*.6;c.s.sp.material.rotation=Math.sin(c.t*7)*.3}},
-  end(c){c.opp.confused=false;if(c.s.sp)models[c.opp.team].g.remove(c.s.sp)}});
+  start(c){c.s.sps=[];c.fx('MASS CONFUSION','#b98aff');c.tone('triangle',700,300,.25,.08);setTimeout(()=>c.tone('triangle',300,700,.25,.08),220);
+    for(const o of c.opps){o.confused=true;const sp=new c.THREE.Sprite(new c.THREE.SpriteMaterial({map:qTex,depthTest:false}));sp.scale.set(2,1,1);sp.position.y=7.6;models[M.P.indexOf(o)].g.add(sp);c.s.sps.push([o,sp]);
+      if(!o.ai)setTimeout(()=>fx('Confused! Left and right are swapped','#b98aff'),700)}},
+  update(c,dt){for(const[,sp]of c.s.sps){sp.position.x=Math.sin(c.t*5)*.6;sp.material.rotation=Math.sin(c.t*7)*.3}},
+  end(c){for(const[o,sp]of c.s.sps||[]){o.confused=false;const m=models[M.P.indexOf(o)];if(m)m.g.remove(sp)}}});
 // ================= end ability engine =================
-function newMatch(opp,ladder,demo){$('#chk').hidden=true;$('#tbar').hidden=true;cfg.plays++;save();
+// ---------- team helpers (singles = 1 per side, doubles = 2 per side) ----------
+const TP=t=>M.P.filter(p=>p.team===t),TN=t=>TP(t).map(p=>p.name).join(' & '),OPP=p=>M.P.filter(o=>o.team!==p.team),MATE=p=>M.P.find(o=>o.team===p.team&&o!==p)||null;
+const srvP=()=>{const t=TP(M.server);return t[(M.srvIdx[M.server]||0)%t.length]};
+const laneX=p=>M.dbl?(p.lane?-1.5:1.5):0;
+function newMatch(opp,ladder,demo,dbl){$('#chk').hidden=true;$('#tbar').hidden=true;cfg.plays++;save();
   models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});
-  M={opp,ladder,demo,score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],
-    P:[mkP(0,ME.n,false,ME.sk,ME),mkP(1,opp.n,true,opp.sk,opp)],ball:{x:0,y:0,z:0,vx:0,vy:0,vz:0,last:-1,hits:0,still:0,held:1,sb:0,serving:0}};
+  M={opp,ladder,demo,dbl:dbl||null,srvIdx:[0,0],tk:[null,null],score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],
+    P:dbl?[mkP(0,ME.n,false,ME.sk,ME),mkP(0,dbl.mate.n,true,dbl.mate.sk,dbl.mate),mkP(1,dbl.opps[0].n,true,dbl.opps[0].sk,dbl.opps[0]),mkP(1,dbl.opps[1].n,true,dbl.opps[1].sk,dbl.opps[1])]
+      :[mkP(0,ME.n,false,ME.sk,ME),mkP(1,opp.n,true,opp.sk,opp)],ball:{x:0,y:0,z:0,vx:0,vy:0,vz:0,last:-1,hits:0,still:0,held:1,sb:0,serving:0}};
   models=M.P.map(p=>model(p.team,p.name,p.prof));
   for(const p of M.P){p.cab=CUSTOM[p.name.trim().toLowerCase()]||null;if(p.cab)p.ab='';p.pw=0;p.act2=null;p._c=null;p._pinit=0;p.confused=false}
   if(M.demo){M.P[0].cab=CUSTOM['__seagull'];M.P[0].pw=1}
-  const meLower=rv(ME)>rv(opp);M.server=meLower?0:1;
-  $('#n1').textContent=opp.n;
-  $('#n0').textContent=ME.n;setupServe();paintAbtn();toast(`${ME.n} vs ${opp.n}`,`${meLower?ME.n:opp.n} is lower ranked and chooses to serve`,'#d8f03c',2.4);
+  [0,1].forEach(t=>TP(t).forEach((p,i)=>p.lane=i));
+  const avg=t=>TP(t).reduce((a,p)=>a+rv(ROSTER.find(o=>o.n===p.name)||{r:0}),0)/TP(t).length,meLower=avg(0)>avg(1);M.server=meLower?0:1;
+  $('#n1').textContent=TN(1);
+  $('#n0').textContent=TN(0);setupServe();paintAbtn();toast(`${TN(0)} vs ${TN(1)}`,`${meLower?TN(0):TN(1)} ${M.dbl?'are':'is'} lower ranked and ${M.dbl?'choose':'chooses'} to serve`,'#d8f03c',2.6);
   hide();hudEl.hidden=false;padEl.hidden=false;padKey='';paintHud();
   hint.hidden=false;hint.style.opacity=1;hintText();
 }
 function setupServe(){M.phase='serve';M.t=0;Object.assign(M.ball,{held:1,serving:0,sb:0,last:-1,hits:0,still:0,vx:0,vy:0,vz:0});
   for(const p of M.P){Object.assign(p,{vx:0,vz:0,vy:0,y:0,swing:0,cool:.3,popped:0,wait:0,react:0,x:0,fall:0,camp:0});
-    p.z=p.team===M.server?(p.team?GL[1]+1.4:GL[0]-1.4):homeZ(p)}
+    p.z=p===srvP()?(p.team?GL[1]+1.4:GL[0]-1.4):homeZ(p);p.x=p===srvP()?0:laneX(p)}
+  M.tk=[null,null];
   M.chk=null;
   M.trail=[];paintHud();hintText();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
 function inSide(p,z){return p.team?z>=MID-NZ:z<=MID+NZ}
@@ -646,13 +653,17 @@ function serve(p,side,m){const SZ=szFor(p),b=M.ball,x0=p.x,y0=2.6,z0=p.z+p.dir*.
   v*=(1+.05*ST(p).srv)*(AB(p)==='rocket'?1.1:1);if(msg==='Perfect serve!'&&sigOf(p))msg=sigOf(p)+'!';
   if(msg)fx(msg,col);$('#smeter').hidden=true;
   const vx=(side*(HW-1)-x0)/26*v*.45;
-  Object.assign(b,{held:0,x:x0,y:y0,z:z0,vx,vy:Math.sin(a)*v,vz:Math.cos(a)*v*p.dir,serving:1,sb:0,last:p.team,hits:1,still:0});
+  Object.assign(b,{held:0,x:x0,y:y0,z:z0,vx,vy:Math.sin(a)*v,vz:Math.cos(a)*v*p.dir,serving:1,sb:0,last:p.team,hits:1,still:0,lastP:p});
   M.phase='rally';p.swingVis=.3;p.act='serve';p.actT=0;sfx('hit',Math.min(1,v/70));if(v>60){M.shake=.25;buzz(15)}others(p,o=>o.react=o.ai?(.34-.24*o.sk)*(1-.3*ST(o).rct):.02);paintHud();hintText()}
 function contact(p,shot,q){const b=M.ball;q=clamp(q+.12*ST(p).con,0,1);gainPow(p,shot.pop?.06:q>.75?.22:.1);
   if(shot.slow&&b.last===p.team)shot={side:0,pow:.7};// already used a hit: a tap becomes a drive
   let v;
-  if(shot.slow){const tx=clamp(b.x*.5,-1.5,1.5),tz=p.team?Math.max(MID+NZ+1.5,p.z-6.5):Math.min(MID-NZ-1.5,p.z+6.5),vy=Math.sqrt(Math.max(1,9-b.y)*64),T=vy/G+Math.sqrt(2*(9-TGT)/G);
-    v={vx:(tx-b.x)/T,vy,vz:(tz-b.z)/T};M.slow={t:0,b:0};shot={pop:1}}
+  const mate=M.dbl?MATE(p):null;
+  if(shot.slow||(shot.pop&&mate)){// a set: straight up and forward (singles) or over to your partner (doubles)
+    const tx=mate?mate.x:clamp(b.x*.5,-1.5,1.5),tz=mate?clamp(mate.z+mate.dir*1.2,p.team?MID+NZ+1:.5,p.team?L-.5:MID-NZ-1):p.team?Math.max(MID+NZ+1.5,p.z-6.5):Math.min(MID-NZ-1.5,p.z+6.5),
+      vy=Math.sqrt(Math.max(1,9-b.y)*64),T=vy/G+Math.sqrt(2*(9-TGT)/G);
+    v={vx:(tx-b.x)/T,vy,vz:(tz-b.z)/T};
+    if(!p.ai)M.slow={t:0,b:0,forMate:mate};else if(mate&&!mate.ai)M.slow={t:0,b:0};shot={pop:1}}
   else if(shot.drop){v={...shot.v};fx('Drop shot!','#fff')}
   else v=shotVel(b,p.team,shot);
   if(!shot.pop){if(q<.3){v.vy+=5+Math.random()*10;if(AB(p)==='sense')v.vy=Math.min(v.vy,Math.sqrt(Math.max(0,9.3-b.y)*64));v.vx+=(Math.random()-.5)*14;v.vz*=.75;fx('Mishit','#ffb36b')}
@@ -663,10 +674,12 @@ function contact(p,shot,q){const b=M.ball;q=clamp(q+.12*ST(p).con,0,1);gainPow(p
   if(b.y>6&&v.vy<-3&&!shot.pop){fx('SPIKE!','#fff');M.shake=.35}
   others(p,o=>o.react=o.ai?(.34-.24*o.sk)*(1-.3*ST(o).rct):.05);
   if(b.serving){if(p.team===M.server)return point(1-p.team,'serve');b.serving=0}
+  if(M.dbl&&b.last===p.team&&b.lastP===p&&!b.serving){return point(1-p.team,'double')}
   if(b.last===p.team)b.hits++;else{b.hits=1;b.last=p.team}
+  b.lastP=p;if(M.slow&&M.slow.forMate&&p!==M.P[0])M.slow=null;
   paintHud();hintText();
   if(b.hits>2)return point(1-p.team,'hits')}
-function spikeTap(aim,late){const p=M.P[0],b=M.ball,o=M.P[1],d=late?9:Math.abs(b.y-TGT);$('#tbar').hidden=true;
+function spikeTap(aim,late){const p=M.P[0],b=M.ball,d=late?9:Math.abs(b.y-TGT);$('#tbar').hidden=true;
   const side=aim!=null?aim:(openSide()||(Math.random()<.5?-1:1))*.9;
   M.slow=null;if(b.y>5)p.vy=13*MD(p,'jump')*(1+.08*ST(p).jmp)*(AB(p)==='sky'?1.15:1);
   if(d<.45*MD(p,'perfect')*(AB(p)==='ice'||clutchOn(p)?2:1)&&b.y>5){contact(p,{side,pow:1},.95);if(AB(p)==='sky'){b.vx*=1.1;b.vz*=1.1}fx(sigOf(p)?sigOf(p)+'!':'PERFECT SPIKE!','#d8f03c');M.shake=.5}
@@ -684,8 +697,9 @@ function intercept(p){const b=M.ball;if(b.held)return null;const r=sim(b,2.4),sp
     // prefer meeting it back near your base at a comfortable height, rather than charging the middle
     const sc=Math.abs(pt.z-hz)*.6+Math.abs(pt.y-3.8)*.8+(pt.y<.6?2:0)+pt.t*.5;if(sc<bs){bs=sc;best=pt}}
   return best}
-function aiShot(p){const b=M.ball,o=M.P[1-p.team],first=b.last!==p.team,spd=Math.hypot(b.vx,b.vy,b.vz);
+function aiShot(p){const b=M.ball,os=OPP(p),first=b.last!==p.team,spd=Math.hypot(b.vx,b.vy,b.vz);
   p.camp=0;
+  if(M.dbl&&first){const mt=MATE(p);if(mt&&(!mt.ai||Math.random()<.6)&&b.y<6)return{pop:1}}
   if(first&&p.sk>.5&&b.y<4.2&&spd<45&&Math.random()<p.sk*.35)return{pop:1};
   if(Math.random()<.035+.035*p.sk){let best=null,bd=9;// drop shot that dies in the middle, then charge it
     for(let vz=5;vz<=26;vz+=1.5){const v={vx:-b.x*.3,vy:9,vz:vz*p.dir},r=sim({x:b.x,y:Math.max(b.y,.25),z:b.z,...v},5),lp=r.pts[r.pts.length-1];
@@ -693,59 +707,70 @@ function aiShot(p){const b=M.ball,o=M.P[1-p.team],first=b.last!==p.team,spd=Math
     if(best){p.camp=1;return{drop:1,v:best}}}
   let best=null,bs=-1e9;
   for(const side of[-2,-1,-.5,0,.5,1,2])for(const pow of[.45,.65,.85,1]){
-    const v=shotVel(b,p.team,{side,pow}),r=sim({x:b.x,y:Math.max(b.y,.25),z:b.z,...v},3);
+    const v=shotVel(b,p.team,{side,pow},p),r=sim({x:b.x,y:Math.max(b.y,.25),z:b.z,...v},3);
     if(r.ceil||r.exit===-p.dir)continue;
     let sc=pow+(r.exit===p.dir?1.2:0)-(r.dead?.8:0)+Math.random()*(1.4-p.sk);
-    const pass=r.pts.find(q=>p.dir>0?q.z>=o.z:q.z<=o.z);if(pass)sc+=Math.min(1,Math.abs(pass.x-o.x)/4)*.9+(pass.y<1?.4:0);
+    let gap=9;for(const o of os){const pass=r.pts.find(q=>p.dir>0?q.z>=o.z:q.z<=o.z);if(pass){gap=Math.min(gap,Math.abs(pass.x-o.x));if(pass.y<1)sc+=.4/os.length}}if(gap<9)sc+=Math.min(1,gap/4)*.9;
     if(sc>bs){bs=sc;best={side,pow}}}
   if(!best)best={side:0,pow:.6};
   const e=(1-p.sk)*(1-.4*ST(p).acc)*(p.confused?3:1)+(p.confused?.3:0);return{side:Math.abs(best.side)>1.3?best.side:clamp(best.side+rn()*e*.5,-1.2,1.2),pow:clamp(best.pow*(1+rn()*e*.15),.2,1)}}
 function brain(p,dt){const b=M.ball;
-  if(M.slow&&!p.ai&&M.phase==='rally'){if(M.slow.t<.22)return[0,0];// beat to watch the pop, then run it down
+  if(M.slow&&!p.ai&&M.phase==='rally'&&!M.slow.forMate){if(M.slow.t<.22)return[0,0];// beat to watch the pop, then run it down
     const tx=b.x,tz=b.z-p.dir*.8,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.12)return[0,0];const s=Math.min(moveSp(p),d*7);return[dx/d*s,dz/d*s]}let tx=clamp(b.x*(p.ai?.5:.4),-1.8,1.8),tz=p.camp?MID-p.dir*NZ*.5:homeZ(p);
-  if(M.phase==='serve'){if(p.team===M.server){if(p.ai){p.wait+=dt;if(p.wait>1.1)serve(p,(Math.random()*2-1)*.8)}return[0,0]}}
+  if(M.dbl)tx=laneX(p)*.8+clamp(b.x*.2,-.8,.8);
+  if(M.phase==='serve'){if(p===srvP()){if(p.ai){p.wait+=dt;if(p.wait>1.1)serve(p,(Math.random()*2-1)*.8)}return[0,0]}}
   else if(p.react>0)p.react-=dt;
-  else{const mine=b.last===p.team&&!(b.hits===1&&p.popped),pt=mine?null:intercept(p);
+  else if(M.dbl&&M.tk[p.team]&&M.tk[p.team]!==p){const k=M.tk[p.team];// partner is taking it: get ready for the set
+    if(b.last!==p.team){tx=laneX(p);tz=clamp(k.z+p.dir*5,p.team?MID+NZ+1:1,p.team?L-1:MID-NZ-1)}}
+  else{const mine=M.dbl?(M.tk[p.team]!==p):(b.last===p.team&&!(b.hits===1&&p.popped)),pt=mine?null:intercept(p);
     if(pt){tx=pt.x;tz=pt.z-p.dir*.7;if(pt.y>6.8&&Math.hypot(pt.x-p.x,pt.z-p.z)<2.2&&pt.t<.32&&p.y<.05)p.vy=15*MD(p,'jump')*(1+.08*ST(p).jmp)*(AB(p)==='sky'?1.15:1)}}
-  if(p.ai&&M.phase==='rally'&&!b.held&&inReach(p)&&p.swing<=0&&p.cool<=0&&(b.last!==p.team||(b.hits===1&&p.popped))){
+  const canGo=M.dbl?(M.tk[p.team]===p&&(b.last!==p.team||(b.hits===1&&b.lastP!==p))):(b.last!==p.team||(b.hits===1&&p.popped));
+  // doubles: if your partner set you up, wait a moment for their call before attacking
+  const waitCall=M.dbl&&M.slow&&M.slow.forMate===p&&M.slow.pick==null&&M.slow.t<1.3&&b.y>3;
+  if(p.ai&&M.phase==='rally'&&!b.held&&inReach(p)&&p.swing<=0&&p.cool<=0&&canGo&&!waitCall){
+    if(M.dbl&&M.slow&&M.slow.forMate===p&&M.slow.pick!=null){p.shot=aimShot(M.slow.pick,p);p.swing=.22;p.bestD=9}else{
     const spd=Math.hypot(b.vx,b.vz),miss=(clamp((spd-28)/50,0,1)*(1-p.sk)*.9+.05*(1-p.sk))*(1-.4*ST(p).con)*(p.confused?1.8:1)+(p.confused?.06:0);
-    if(Math.random()<miss)p.cool=.7;else{p.shot=aiShot(p);p.swing=.22;p.bestD=9}}
+    if(Math.random()<miss)p.cool=.7;else{p.shot=aiShot(p);p.swing=.22;p.bestD=9}}}
   const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.15)return[0,0];const s=Math.min(moveSp(p),d*6);return[dx/d*s,dz/d*s]}
-function startCheck(){M.phase='check';M.chk={t:0,m:.5,dur:3};drag=null;for(const p of M.P){p.vx=p.vz=0;p.swing=0;p.act='push';p.actT=0}
+function startCheck(o){M.phase='check';M.chk={t:0,m:.5,dur:3,o};M.chkO=o;drag=null;for(const p of[M.P[0],o]){p.vx=p.vz=0;p.swing=0;p.act='push';p.actT=0}
   sfx('ceil');buzz(60);$('#toast').classList.remove('on');toastT=0;$('#chk').hidden=false;paintChk();hintText()}
 function paintChk(){const c=M.chk;$('#chkbar').style.width=(c.m*100).toFixed(1)+'%';$('#chkt').textContent=Math.max(0,c.dur-c.t).toFixed(1)+'s'}
 function chkTap(){if(M&&M.phase==='check'){M.chk.m=Math.min(1,M.chk.m+.07*(1+.15*ST(M.P[0]).chk)*(AB(M.P[0])==='jugg'?1.6:1));sfx('hit',.3);buzz(8)}}
-function endCheck(w){$('#chk').hidden=true;const lo=M.P[1-w];lo.fallT=1.2;lo.fall=0;M.shake=.6;M.phase='rally';point(w,'check')}
+function endCheck(w){$('#chk').hidden=true;const lo=w===0?M.chk.o:M.P[0];lo.fallT=1.2;lo.fall=0;M.shake=.6;M.phase='rally';point(w,'check')}
 function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;
-  const lo=1-team,W=M.P[team].name,Lz=M.P[lo].name,col=team?'#ff6b6b':'#5ea2ff';
-  const T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross']}[why];
-  M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;gainPow(M.P[lo],.12);
-  M.P[team].act='cheer';M.P[team].actT=0;if(!(M.P[lo].fallT>0)){M.P[lo].act=Math.random()<.5?'slump':'headhands';M.P[lo].actT=0}
+  const lo=1-team,W=TN(team),Lz=TN(lo),col=team?'#ff6b6b':'#5ea2ff',lp=M.ball.lastP;
+  const T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross'],double:['DOUBLE HIT',`${lp?lp.name:Lz} hit it twice in a row`]}[why];
+  M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;TP(lo).forEach(p=>gainPow(p,.12));
+  TP(team).forEach(p=>{p.act='cheer';p.actT=0});TP(lo).forEach(p=>{if(!(p.fallT>0)){p.act=Math.random()<.5?'slump':'headhands';p.actT=0}});
   if(why==='ceil'){M.ceilFlash=.9;sfx('ceil');buzz([40,30,40])}else sfx('point');
   let sub=T[1];const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud()}
 function afterPoint(){if(M.win!=null){M.phase='over';sfx('win');return result()}
-  if(M.setWon!=null){M.score=[0,0];M.setWon=null}M.server=M.lastWin;setupServe()}
+  if(M.setWon!=null){M.score=[0,0];M.setWon=null}if(M.lastWin!==M.server&&M.dbl)M.srvIdx[M.lastWin]++;M.server=M.lastWin;setupServe()}
 function step(dt){
   M.t+=dt;M.clock+=dt;M.ceilFlash-=dt;M.shake=Math.max(0,(M.shake||0)-dt);
   const b=M.ball;if(M.phase==='over')return;
   if(M.slow){M.slow.t+=dt;if(M.phase!=='rally'){M.slow=null;hintText()}}
   for(const p of M.P)if(p.fallT>0){p.fallT-=dt;p.fall=Math.min(1,p.fall+dt*5)}
   if(M.phase==='point'){phys(b,dt);if(M.t>1.9)afterPoint();return}
-  if(M.phase==='check'){const c=M.chk;c.t+=dt;c.m-=(.16+.3*M.P[1].sk)*(1+.15*ST(M.P[1]).chk)*(AB(M.P[1])==='jugg'?1.6:1)*dt;paintChk();
+  if(M.phase==='check'){const c=M.chk;c.t+=dt;c.m-=(.16+.3*c.o.sk)*(1+.15*ST(c.o).chk)*(AB(c.o)==='jugg'?1.6:1)*dt;paintChk();
     if(c.m>=1||c.m<=0||c.t>=c.dur)endCheck(c.m>=.5?0:1);return}
+  if(M.dbl&&M.phase==='rally')for(const t of[0,1]){let k=null;
+    if(b.held);else if(b.last===t){if(b.hits===1&&b.lastP&&b.lastP.popped)k=MATE(b.lastP)}
+    else{let bt=1e9;for(const p of TP(t)){const pt=intercept(p),tt=pt?pt.t-(p===M.tk[t]?.15:0):1e9;if(tt<bt){bt=tt;k=p}}if(bt>=1e9)k=TP(t).reduce((a,p)=>Math.abs(p.z-b.z)<Math.abs(a.z-b.z)?p:a)}
+    M.tk[t]=k}
   for(const p of M.P){const[tvx,tvz]=brain(p,dt);
-    if((M.phase==='serve'&&p.team===M.server)||false){p.vx=p.vz=0}else{const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a)}
+    if(M.phase==='serve'&&p===srvP()){p.vx=p.vz=0}else{const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a)}
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=G*1.1*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
     p.x=clamp(p.x,-HW+.6,HW-.6);
     const lim=M.phase==='serve'?[[.4,MID-NZ],[MID+NZ,L-.4]]:[[.4,MID+NZ],[MID-NZ,L-.4]];p.z=clamp(p.z,lim[p.team][0],lim[p.team][1]);
     p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt}
   abilityStep(dt);
-  if(M.phase==='rally'&&!M.slow&&M.P.every(p=>Math.abs(p.z-MID)<=NZ))return startCheck();
-  {const sm=$('#smeter'),mine=M.phase==='serve'&&M.server===0;sm.hidden=!mine;if(mine)sm.querySelector('i').style.left=(meterAt(M.t)*100).toFixed(1)+'%'}
-  if(M.phase==='serve'){const s=M.P[M.server];b.x=s.x+.6*s.dir;b.z=s.z+s.dir*.9;b.y=2.6+Math.sin(M.t*5)*.15;return}
-  {const me=M.P[0];if(M.phase==='rally'&&!M.slow&&!b.held&&b.last!==0&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){me.shot={slow:1};me.swing=.45;me.bestD=9}}
+  if(M.phase==='rally'&&!M.slow&&Math.abs(M.P[0].z-MID)<=NZ){const o=OPP(M.P[0]).find(o=>Math.abs(o.z-MID)<=NZ);if(o)return startCheck(o)}
+  {const sm=$('#smeter'),mine=M.phase==='serve'&&srvP()===M.P[0];sm.hidden=!mine;if(mine)sm.querySelector('i').style.left=(meterAt(M.t)*100).toFixed(1)+'%'}
+  if(M.phase==='serve'){const s=srvP();b.x=s.x+.6*s.dir;b.z=s.z+s.dir*.9;b.y=2.6+Math.sin(M.t*5)*.15;return}
+  {const me=M.P[0];if(M.phase==='rally'&&!M.slow&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):b.last!==0)&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){me.shot={slow:1};me.swing=.45;me.bestD=9}}
   for(const p of M.P){swingStep(p,dt);if(M.phase!=='rally')return}
   const ev=phys(b,dt);
   if(ev===1){sfx('bounce');if(M.slow){M.slow.b++;fx(M.slow.b===1?'1 bounce':M.slow.b+' bounces','#fff')}if(b.serving&&(M.server?b.z>MID:b.z<MID)){b.sb++;if(b.sb>1)return point(1-M.server,'serve')}}
@@ -758,15 +783,17 @@ function step(dt){
 // ---------- input: aim pad (5 buttons) hits, tapping the ball's ring sets for a spike ----------
 // world side: +x is screen-left when looking down the hallway. ±2 = bank shot off that wall.
 const PAD=[{l:'↖ Wall',s:2},{l:'Left',s:1},{l:'Middle',s:0},{l:'Right',s:-1},{l:'Wall ↗',s:-2}];
-function openSide(){if(!M)return null;const o=M.P[1];return o.x>.25?-1:o.x<-.25?1:null}
+function openSide(){if(!M)return null;const os=OPP(M.P[0]);if(os.length===1){const o=os[0];return o.x>.25?-1:o.x<-.25?1:null}
+  const gap=s=>Math.min(...os.map(o=>Math.abs(o.x-s*(HW-.7))));const a=gap(1),c=gap(-1);return Math.abs(a-c)<.5?null:a>c?1:-1}
 function aimShot(side,p){const op=openSide(),good=op!=null&&side!==0&&Math.sign(side)===op;
   let sd=side;if(good)sd=Math.abs(side)>1?side:side*1.1;else if(Math.abs(side)<=1)sd=side+rn()*.25*(1-p.sk)*(1-.5*ST(p).acc);
   return{side:sd,pow:.9,open:good}}
 function act(shot){if(!M||M.paused)return;const p=M.P[0];
-  if(M.phase==='serve'&&M.server===0){serve(p,clamp(shot.side||0,-1,1),meterAt(M.t));return}
+  if(M.phase==='serve'&&srvP()===p){serve(p,clamp(shot.side||0,-1,1),meterAt(M.t));return}
   if(M.phase==='rally'&&p.swing<=0&&p.cool<=0){p.shot=shot;p.swing=.45;p.bestD=9;p.swingVis=0}}
 function padHit(side){if(!M||M.paused||M.phase==='over'||M.phase==='point')return;if(M.P[0].confused)side=-side;try{AC&&AC.resume()}catch(_){}
   if(M.phase==='check')return chkTap();
+  if(M.slow&&M.slow.forMate){M.slow.pick=side;fx(`${M.slow.forMate.name}: ${PAD.find(x=>x.s===side).l.replace(/[↖↗]/g,'').trim()}!`,'#7cff6b');sfx('hit',.2);return}
   if(M.slow)return spikeTap(side);
   if(M.phase==='serve')act({side})}
 const padEl=$('#pad');padEl.innerHTML=PAD.map((b,i)=>`<button data-i="${i}" class="${Math.abs(b.s)>1?'bank':''}">${b.l}<small></small></button>`).join('');
@@ -783,17 +810,18 @@ addEventListener('keydown',e=>{if(!M||M.paused&&e.key!=='Escape')return;const k=
   if(k==='Escape'&&M.phase!=='over')M.paused?resume():pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&M&&!M.paused&&M.phase!=='over')pause()});
 function hintText(){if(!M)return;const b=M.ball,me=M.P[0];let s='';
-  if(M.phase==='serve')s=M.server===0?'Serve: tap a side when the needle hits green':`${M.P[1].name} is serving`;
+  if(M.phase==='serve')s=srvP()===me?'Serve: tap a side when the needle hits green':`${srvP().name} is serving`;
   else if(M.phase==='check')s='';
-  else if(M.slow)s='Pick a side! Hit it in the air or after a bounce';
-  else if(cfg.plays<=5||M.clock<25)s='You pop it up automatically, then pick a side';
+  else if(M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Call a side for the attack!`;
+  else if(M.slow)s=M.dbl?'Your partner set you up. Pick a side!':'Pick a side! Hit it in the air or after a bounce';
+  else if(cfg.plays<=5||M.clock<25)s=M.dbl?'One sets, one attacks. Pick a side when the buttons light up':'You pop it up automatically, then pick a side';
   hint.textContent=s;hint.hidden=!s}
 
 // ---------- HUD ----------
 function paintHud(){if(!M)return;$('#s0').textContent=M.score[0];$('#s1').textContent=M.score[1];
   for(const t of[0,1])$('#p'+t).innerHTML=[...Array(M.need)].map((_,i)=>`<i class="${i<M.sets[t]?'on':''}"></i>`).join('')+(M.server===t?'<span class="sv"> ● serve</span>':'');
   const b=M.ball,setN=M.sets[0]+M.sets[1]+1;
-  $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(M.P[b.last].name)+': hit '+b.hits+' of 2':'&nbsp;'}</b>`}
+  $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2':'&nbsp;'}</b>`}
 
 // ---------- render ----------
 const tmp=new THREE.Vector3();let camK=0;
@@ -874,10 +902,10 @@ function animate(p,m,dt){const b=M.ball,dir=p.dir,sp=Math.hypot(p.vx,p.vz);
   m.g.position.set(p.x,p.y-(m.drop-bob)*m.g.scale.y,p.z);m.g.rotation.set(-dir*(p.fall||0)*1.45,(p.team?Math.PI:0)+m.yaw,m.sw)}
 
 function paintPad(){const me=M.P[0],b=M.ball,op=openSide(),mine=M.phase==='rally'&&!b.held&&(b.last!==0||(b.hits===1&&me.popped));
-  const show=(mine||M.slow||(M.phase==='serve'&&M.server===0))&&op!=null;
+  const show=(mine||M.slow||(M.phase==='serve'&&srvP()===me))&&op!=null;
   laneM.visible=show;if(show){laneM.position.set(op*HW/2,.02,L-11)}
   const key=(show?op:'n')+'|'+M.phase+(M.slow?'s':'');if(key===padKey)return;padKey=key;
-  padEl.classList.toggle('live',!!M.slow||(M.phase==='serve'&&M.server===0)||M.phase==='check');
+  padEl.classList.toggle('live',!!M.slow||(M.phase==='serve'&&srvP()===M.P[0])||M.phase==='check');
   padEl.querySelectorAll('button').forEach((el,i)=>{const s2=PAD[i].s,on=show&&s2!==0&&Math.sign(s2)===op;el.classList.toggle('open',on);el.querySelector('small').textContent=on&&Math.abs(s2)===1?'OPEN':''})}
 function render(dt){
   const camZ=M?-9+clamp((M.ball.z-12)*.1,0,4):-9+Math.sin(performance.now()/3000)*2;
@@ -885,7 +913,7 @@ function render(dt){
   camK+=((side?1:0)-camK)*Math.min(1,dt*(side?9:6));
   const me=M&&M.P[0],sd=7/Math.tan(cam.fov*Math.PI/360);
   const pa=[M?clamp(me.x*.35,-1,1):0,8.4,camZ],la=[0,2.4,camZ+34];
-  const chkV=M&&(M.phase==='check'||M.phase==='point'),sz2=chkV?(M.P[0].z+M.P[1].z)/2:M?me.z+me.dir*.8:0,sd2=chkV?Math.max(sd,Math.abs(M.P[1].z-M.P[0].z)/2/Math.tan(cam.fov*Math.PI/360)/cam.aspect*1.3):sd;
+  const chkV=M&&(M.phase==='check'||M.phase==='point'),sz2=chkV?(M.P[0].z+(M.chkO||OPP(me)[0]).z)/2:M?me.z+me.dir*.8:0,sd2=chkV?Math.max(sd,Math.abs((M.chkO||OPP(me)[0]).z-M.P[0].z)/2/Math.tan(cam.fov*Math.PI/360)/cam.aspect*1.3):sd;
   const pb=M?[-sd2,chkV?4:5,sz2]:pa,lb=M?[0,chkV?4:5,sz2]:la;
   const mix=(a,b)=>a.map((v,i)=>v+(b[i]-v)*camK);
   cam.position.set(...mix(pa,pb));
@@ -990,6 +1018,14 @@ function disputeScr(){const tok=myTok();if(!tok)return whoScr();
     try{await rpc('zipo_dispute',{p_token:tok,p_tier:tier,p_reason:why});await loadProfiles();
       show(`<div class="panel"><div class="res" style="color:#d8f03c">Dispute filed</div><p class="tag">The league will review your case for ${tier} tier. Your player card now says you're disputing.</p><div class="row"><button class="b pri" data-a="cards">Player cards</button><button class="b" data-a="home">Menu</button></div></div>`)}
     catch(x){b.disabled=false;b.textContent='Try again';err.textContent=/fetch|network|abort|Load failed/i.test(String(x&&x.message))?"Couldn't reach the league office. Open the game from its zipopoly link and try again.":String(x.message||x)}})}
+function doublesScr(){const pool=ROSTER.filter(o=>o!==ME),pick=(i,def)=>{const v=(cfg.dbl||[])[i];return pool.find(o=>o.n===v)?v:def};
+  const shuf=pool.slice().sort(()=>Math.random()-.5),sel=(id,label,val)=>`<label>${label}<select id="${id}">${pool.map(o=>`<option ${o.n===val?'selected':''} value="${esc(o.n)}">${esc(o.n)} (${o.t})</option>`).join('')}</select></label>`;
+  show(`<div class="panel form"><div class="row" style="justify-content:space-between;align-items:center"><h2>Doubles</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
+   <p class="tag">2 v 2. Each player can hit once per possession, so one sets and the other attacks. When you set your partner, call the side for their attack. When they set you, pick your shot. Serve rotates between partners.</p>
+   ${sel('dmate','Your partner',pick(0,shuf[0].n))}
+   <div class="two-col">${sel('do1','Opponent 1',pick(1,shuf[1].n))}${sel('do2','Opponent 2',pick(2,shuf[2].n))}</div>
+   <p class="tag" id="derr2" role="alert"></p>
+   <button class="b pri" data-a="dstart" style="justify-content:center">Start doubles</button></div>`)}
 function cardsScr(){const list=ROSTER.filter(o=>o.prof).sort((a,b)=>(a.r||99)-(b.r||99)||a.n.localeCompare(b.n));
   show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Player cards</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
   ${list.length?`<div class="cards">${list.map(o=>{const p=o.prof,t=statTags(statsFor(p));return`<article class="card" style="--c:${esc(p.outfit&&p.outfit.shirt||'#2f80ff')}">
@@ -1011,7 +1047,7 @@ function homeScr(){$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidde
   <div class="btns">
    <button class="b pri" data-a="ladder">${done?'Ladder champion! Replay '+esc(nx.n):'Ladder'} <small>${done?`${N} of ${N} beaten`:`Next: ${esc(nx.n)} · ${nx.t} tier · ${lad()}/${N}`}</small></button>
    <button class="b" data-a="pickme">Playing as ${esc(ME.n)} ${tierB(ME.t)}</button>
-   <button class="b" data-a="pick">Quick match <small>Pick anyone</small></button>
+   <div class="opts"><button class="b" data-a="pick">Quick match <small>1 v 1</small></button><button class="b" data-a="doubles">Doubles <small>2 v 2</small></button></div>
    <div class="opts"><button class="b" data-a="form">${myTok()?'Edit your player':'Claim your player'}</button><button class="b" data-a="cards">Player cards</button>${myTok()?'<button class="b" data-a="dispute">Dispute my rating</button>':''}</div>
    <button class="b" data-a="demo">Try a custom ability <small>Seagull demo</small></button>
    <button class="b" data-a="how">How to play</button>
@@ -1040,11 +1076,12 @@ function howScr(){show(`<div class="panel"><div class="row" style="justify-conte
    <li>10 ft neutral zone: enter only after the serve.</li>
    <li>House rule: if both players end up in the neutral zone at once, it's a <b>body check</b>. Tap as fast as you can. Push the bar all the way (or be ahead when time runs out) to knock them down and win the point.</li>
    <li>After every hit, players run back toward their end to reset.</li>
-   <li>Sets to 5, win by 2. Best of 3.</li></ul></div></div></div>`)}
+   <li>Sets to 5, win by 2. Best of 3.</li>
+   <li><b>Doubles:</b> each player hits once per possession (no double hits). The serve rotates between partners when your team wins it back.</li></ul></div></div></div>`)}
 function result(){const won=M.win===0,o=M.opp;hint.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;
   if(won&&M.ladder&&LADDER.indexOf(o)===lad()){cfg.ladder[ME.n]=lad()+1;save()}
   const nx=LADDER[lad()];
-  show(`<div class="panel"><div><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?'You win!':esc(o.n)+' wins'}</div>
+  show(`<div class="panel"><div><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?(M.dbl?'You two win!':'You win!'):esc(TN(1))+(M.dbl?' win':' wins')}</div>
    <div class="sets">${M.log.map(s=>s.join('–')).join(' · ')}</div>
    ${won&&M.ladder?`<p class="tag">${nx?`Ladder: ${lad()}/${LADDER.length}. Up next: ${esc(nx.n)} (${nx.t}).`:'You beat the whole ladder. Champion of the hallway.'}</p>`:''}</div>
    <div class="row">${won&&M.ladder&&nx?`<button class="b pri" data-a="ladder">Next: ${esc(nx.n)}</button>`:''}
@@ -1056,7 +1093,9 @@ const acts={home:homeScr,pick:pickScr,how:howScr,resume,
   ladder:()=>newMatch(LADDER[Math.min(lad(),LADDER.length-1)],true),
   demo:()=>newMatch(ROSTER.find(o=>o.n==='Ben')||LADDER[0],false,true),pickme:()=>pickScr(1),form:()=>formScr(),claim:v=>formScr(v),dispute:disputeScr,cards:cardsScr,meas:v=>{setMe(v);save();homeScr()},me:v=>{setMe(ROSTER[+v].n);save();homeScr()},
   play:v=>newMatch(ROSTER[+v],false),
-  rematch:()=>newMatch(M.opp,M.ladder,M.demo),
+  rematch:()=>newMatch(M.opp,M.ladder,M.demo,M.dbl),
+  doubles:()=>doublesScr(),dstart:()=>{const g=id=>ROSTER.find(o=>o.n===$('#'+id).value);const d={mate:g('dmate'),opps:[g('do1'),g('do2')]};
+    if(new Set([ME.n,d.mate.n,d.opps[0].n,d.opps[1].n]).size<4){$('#derr2').textContent='Pick four different players.';return}cfg.dbl=[d.mate.n,d.opps[0].n,d.opps[1].n];save();newMatch(d.opps[0],false,false,d)},
   opt:v=>{if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
 ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[a.dataset.a]){try{AC&&AC.resume()}catch(_){}acts[a.dataset.a](a.dataset.v)}});
 pbtn.addEventListener('click',pause);
