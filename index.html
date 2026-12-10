@@ -260,11 +260,10 @@ const lam=std;
 const noise=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,1+Math.random()*2)}};
 function plane(w,h,mat,pos,rot,recv=true){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(...pos);m.rotation.set(...rot);m.receiveShadow=recv;scene.add(m);return m}
 // floor: 12" vinyl tiles, waxed
-const floorTex=tex(512,512,(g,w)=>{const t=w/2;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const base=(i+j)%2?[214,196,160]:[192,168,126],v=Math.random()*10-5;
-    g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v})`;g.fillRect(i*t,j*t,t,t)}
-  noise(g,w,w,9000,.12);for(let k=0;k<160;k++){g.fillStyle=`rgba(90,70,40,${Math.random()*.25})`;g.beginPath();g.arc(Math.random()*w,Math.random()*w,Math.random()*2.5,0,7);g.fill()}
-  g.fillStyle='rgba(60,45,25,.35)';g.fillRect(0,0,w,2);g.fillRect(0,0,2,w);g.fillRect(0,t-1,w,2);g.fillRect(t-1,0,2,w)},HW,(L+24)/2);
-const floorM=plane(HW*2,L+24,std({map:floorTex,roughness:.28,metalness:.0,envMapIntensity:.9,transparent:true,opacity:.84}),[0,0,L/2+2],[-Math.PI/2,0,0]);floorM.renderOrder=-1;
+// floor: low-pile gray commercial carpet
+const floorTex=tex(512,512,(g,w)=>{g.fillStyle='#7a7e83';g.fillRect(0,0,w,w);for(let k=0;k<26000;k++){const v=Math.random()*60-30|0;g.fillStyle=`rgba(${110+v},${114+v},${120+v},.55)`;g.fillRect(Math.random()*w,Math.random()*w,1+Math.random()*2,1+Math.random()*2)}
+  for(let k=0;k<40;k++){g.fillStyle=`rgba(0,0,0,${Math.random()*.04})`;g.beginPath();g.arc(Math.random()*w,Math.random()*w,20+Math.random()*60,0,7);g.fill()}},HW/2,(L+24)/4);
+const floorM=plane(HW*2,L+24,std({map:floorTex,bumpMap:floorTex,bumpScale:.02,roughness:1,metalness:0,envMapIntensity:.15}),[0,0,L/2+2],[-Math.PI/2,0,0]);floorM.renderOrder=-1;
 const strip=(z,d,col,op)=>plane(HW*2,d,new THREE.MeshStandardMaterial({color:col,transparent:op<1,opacity:op,roughness:.35,depthWrite:op>=1}),[0,.01,z],[-Math.PI/2,0,0]);
 strip(MID,NZ*2,0xd8f03c,.38);strip(MID-NZ,.12,0xffffff,1);strip(MID+NZ,.12,0xffffff,1);strip(GL[0],.2,0xffffff,1);strip(GL[1],.2,0xffffff,1);
 strip(0,.25,0xff4040,1);strip(L,.25,0xff4040,1);
@@ -286,13 +285,13 @@ function lockerCanvas(col,dark){return(g,w,h)=>{const top=h*.38;
   noise(g,w,h-top,1500,.08);g.fillStyle='#2a2a2a';g.fillRect(0,h-22,w,22)}}
 function lockerMat(col,dark,len){const c=lockerCanvas(col,dark),m=tex(256,1024,c,len/2.4,1);
   return std({map:m,bumpMap:m,bumpScale:.025,roughness:.5,metalness:.25,envMapIntensity:.7})}
-// one canvas = a 4 ft x 4 ft patch of running-bond brick (8" x 2 2/3" bricks)
+// one canvas = a 4 ft x 4 ft patch of running-bond brick (12" x 4" bricks)
 function brickCanvas(base,vary,mortar){return(g,w,h)=>{g.fillStyle=mortar;g.fillRect(0,0,w,h);noise(g,w,h,4000,.08);
-  const rows=18,bw=w/6,bh=h/rows;for(let r=0;r<rows;r++){const off=r%2?bw/2:0;for(let c=-1;c<7;c++){const x=c*bw+off,v=(Math.random()-.5)*vary;
+  const rows=12,bw=w/4,bh=h/rows;for(let r=0;r<rows;r++){const off=r%2?bw/2:0;for(let c=-1;c<5;c++){const x=c*bw+off,v=(Math.random()-.5)*vary;
     g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v})`;g.fillRect(x+3,r*bh+3,bw-6,bh-5);
     g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x+3,r*bh+3,bw-6,2);g.fillStyle='rgba(0,0,0,.1)';g.fillRect(x+3,r*bh+bh-4,bw-6,2)}}
   noise(g,w,h,9000,.1)}}
-function brickMat(base,vary,mortar,ft,bump){const m=tex(512,512,brickCanvas(base,vary,mortar),(L+24)/4,ft/4);
+function brickMat(base,vary,mortar,ft,bump,len=L+24){const m=tex(512,512,brickCanvas(base,vary,mortar),len/4,ft/4);
   return std({map:m,bumpMap:m,bumpScale:bump,roughness:.85,envMapIntensity:.4})}
 const BRICK_W=brickMat([233,230,222],14,'#bdb8ae',2,.03),BRICK_G=brickMat([92,96,102],16,'#8c9095',CEIL-2,-.03);
 const nearWall=[];
@@ -302,12 +301,6 @@ for(const s of[-1,1]){const keep=m=>{if(s<0)nearWall.push(m);return m};
   keep(plane(L+24,CEIL-2,BRICK_G,[s*HW,2+(CEIL-2)/2,L/2],[0,-s*Math.PI/2,0]));
   keep(plane(L+24,.18,new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,.25,.2),toneMapped:false}),[s*(HW-.01),CEIL-.1,L/2],[0,-s*Math.PI/2,0],false));
   const base=new THREE.Mesh(new THREE.BoxGeometry(.06,.35,L+24),std({color:0x222222,roughness:.6}));base.position.set(s*(HW-.03),.175,L/2+2);base.receiveShadow=true;scene.add(base);keep(base)}
-// classroom doors
-const doorTex=tex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#8a5a32');gr.addColorStop(.5,'#a06a3c');gr.addColorStop(1,'#7c4f2b');g.fillStyle=gr;g.fillRect(0,0,w,h);
-  g.strokeStyle='rgba(60,30,10,.35)';for(let x=0;x<w;x+=3){g.beginPath();g.moveTo(x+Math.sin(x)*2,0);g.lineTo(x+Math.cos(x)*3,h);g.stroke()}
-  g.fillStyle='#9fc3d6';g.fillRect(w*.2,h*.12,w*.6,h*.28);g.strokeStyle='#ddd';g.lineWidth=6;g.strokeRect(w*.2,h*.12,w*.6,h*.28);
-  g.fillStyle='#d9d9d9';g.fillRect(w*.78,h*.52,w*.14,16);g.lineWidth=14;g.strokeStyle='#5d5d5d';g.strokeRect(0,0,w,h)});
-for(const[s,z]of[[1,19],[-1,56],[1,58]]){const d=plane(3,7,std({map:doorTex,roughness:.6}),[s*(HW-.03),3.5,z],[0,-s*Math.PI/2,0]);if(s<0)nearWall.push(d)}
 // poster on the left wall at the neutral zone
 nearWall.push(plane(3.2,4.2,std({roughness:.7,map:tex(256,336,(g,w,h)=>{g.fillStyle='#0d1b2e';g.fillRect(0,0,w,h);g.fillStyle='#d8f03c';g.fillRect(0,0,w,h*.3);
   g.textAlign='center';g.fillStyle='#0d1b2e';g.font="bold 40px 'Russo One',Impact,sans-serif";g.fillText('ZIPOPOLY',w/2,h*.2);
@@ -320,11 +313,8 @@ plane(HW*2,L+24,ceilMat,[0,CEIL,L/2],[Math.PI/2,0,0]);
 const glowTex=tex(128,128,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(255,248,230,.55)');gr.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1);
 for(let z=4;z<L+10;z+=9){
   const gl=plane(4.5,3,new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),[0,CEIL-.2,z],[Math.PI/2,0,0],false);gl.renderOrder=2}
-// far end: double exit doors
-plane(HW*2,CEIL,std({map:tex(512,512,(g,w,h)=>{g.fillStyle='#cfd8d0';g.fillRect(0,0,w,h);noise(g,w,h,4000,.07);
-  g.fillStyle='#5b6670';g.fillRect(w*.16,h*.26,w*.68,h*.74);g.fillStyle='#78848f';g.fillRect(w*.18,h*.28,w*.31,h*.72);g.fillRect(w*.51,h*.28,w*.31,h*.72);
-  g.fillStyle='#9fc3d6';g.fillRect(w*.24,h*.34,w*.18,h*.18);g.fillRect(w*.58,h*.34,w*.18,h*.18);g.fillStyle='#c8ced4';g.fillRect(w*.2,h*.62,w*.27,h*.04);g.fillRect(w*.53,h*.62,w*.27,h*.04)}),roughness:.7}),[0,CEIL/2,L+12],[0,Math.PI,0]);
-plane(2.4,.8,new THREE.MeshBasicMaterial({toneMapped:false,color:new THREE.Color(2.2,2.2,2.2),map:tex(192,64,(g,w,h)=>{g.fillStyle='#1a0505';g.fillRect(0,0,w,h);g.fillStyle='#ff3b3b';g.font="bold 44px 'Russo One',Impact,sans-serif";g.textAlign='center';g.fillText('EXIT',w/2,h*.75)})}),[0,8.6,L+11.9],[0,Math.PI,0],false);
+// far end: same brick wall, no doors
+plane(HW*2,2,brickMat([233,230,222],14,'#bdb8ae',2,.03,HW*2),[0,1,L+12],[0,Math.PI,0]);plane(HW*2,CEIL-2,brickMat([92,96,102],16,'#8c9095',CEIL-2,-.03,HW*2),[0,2+(CEIL-2)/2,L+12],[0,Math.PI,0]);
 
 // players: rounded limbs, sleeves, shorts and shoes; all cast shadows
 const TEAM=[0x2f80ff,0xff4d4d],SHORTS=[0x1b2f57,0x4a1a1a];
@@ -430,7 +420,7 @@ const dust=(()=>{const n=420,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[
   const p=new THREE.Points(geo,new THREE.PointsMaterial({color:0xfff6e0,size:.05,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,map:glowTex}));scene.add(p);return p})();
 // mirror-like reflections in the waxed floor (High graphics)
 let mirror=null;
-if(THREE.Reflector){mirror=new THREE.Reflector(new THREE.PlaneGeometry(HW*2,L+24),{textureWidth:512,textureHeight:1024,color:0x8a8a8a,clipBias:.003});
+if(false&&THREE.Reflector){mirror=new THREE.Reflector(new THREE.PlaneGeometry(HW*2,L+24),{textureWidth:512,textureHeight:1024,color:0x8a8a8a,clipBias:.003});
   mirror.rotation.x=-Math.PI/2;mirror.position.set(0,-.02,L/2+2);mirror.getRenderTarget().texture.encoding=THREE.LinearEncoding;scene.add(mirror)}
 // post-processing: bloom on the lights, vignette, film grain
 let composer=null,finalPass=null;
