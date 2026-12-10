@@ -356,7 +356,8 @@ function model(team,name,pr){const g=new THREE.Group(),h=[...name].reduce((a,c)=
   {const hat=pr&&pr.parsed&&pr.parsed.outfit&&pr.parsed.outfit.hat,hc=std({color:pOut(pr,'hat_color')?hexInt(pOut(pr,'hat_color')):TEAM[team],roughness:.8});
    if(hat==='cap'){add(new THREE.SphereGeometry(.5,20,10,0,Math.PI*2,0,Math.PI/2),hc,0,5.42-HY,0,head);add(new THREE.CylinderGeometry(.42,.42,.04,20,1,false,-Math.PI/2,Math.PI),hc,0,5.45-HY,.25,head).scale.set(1,1,1.2)}
    else if(hat==='beanie'){add(new THREE.SphereGeometry(.51,20,12,0,Math.PI*2,0,Math.PI*.55),hc,0,5.42-HY,0,head);add(new THREE.SphereGeometry(.12,10,8),hc,0,5.95-HY,0,head)}
-   else if(hat==='headband'){const tb=add(new THREE.TorusGeometry(.47,.06,8,28),hc,0,5.52-HY,0,head);tb.rotation.x=Math.PI/2}}
+   else if(hat==='headband'){const tb=add(new THREE.TorusGeometry(.47,.06,8,28),hc,0,5.52-HY,0,head);tb.rotation.x=Math.PI/2}
+   if(pr&&pr.parsed&&pr.parsed.outfit&&pr.parsed.outfit.glasses){const gl=std({color:0x111111,roughness:.15,metalness:.4});for(const s2 of[-1,1])add(new THREE.BoxGeometry(.24,.13,.05),gl,s2*.16,5.41-HY,.45,head);add(new THREE.BoxGeometry(.12,.03,.04),gl,0,5.43-HY,.46,head)}}
   for(const s of[-1,1]){add(new THREE.SphereGeometry(.09,10,8),skin,s*.44,5.32-HY,0,head);add(new THREE.SphereGeometry(.05,10,8),eye,s*.15,5.4-HY,.41,head);
     add(new THREE.BoxGeometry(.14,.03,.04),hair,s*.15,5.5-HY,.42,head)}
   add(new THREE.SphereGeometry(.06,10,8),skin,0,5.3-HY,.45,head);
@@ -449,7 +450,7 @@ addEventListener('resize',resize);resize();
 let M=null,drag=null,keyAim=0;
 const mkP=(team,name,ai,sk,ro)=>({team,name,ai,sk,st:statsFor(ro&&ro.prof),ab:abOf(ro&&ro.prof),prof:ro&&ro.prof,hs:((ro&&ro.prof&&ro.prof.height_in)||70)/70,x:0,z:0,y:0,vx:0,vz:0,vy:0,dir:team?-1:1,swing:0,cool:0,shot:null,bestD:9,anim:0,react:0,swingVis:0,popped:0,wait:0});
 const homeZ=p=>p.team?L-6-p.sk*2:6+p.sk*2;// after every hit, run back toward your own end to reset
-const moveSp=p=>(p.ai?13+7*p.sk:16+5*p.sk)*MD(p,'speed')*(1+.07*ST(p).spd)*(AB(p)==='feet'?1.15:1)*(clutchOn(p)?1.1:1);
+const moveSp=p=>(p.ai?13+7*p.sk:16+5*p.sk)*(p.confused?.82:1)*MD(p,'speed')*(1+.07*ST(p).spd)*(AB(p)==='feet'?1.15:1)*(clutchOn(p)?1.1:1);
 // ================= CUSTOM ABILITY ENGINE =================
 // Every player's special ability can be its own little program. A module is registered with
 //   defAbility('<player name>', {label, dur, passive, mods:{speed,jump,reach,power,perfect}, start(c), update(c,dt), end(c)})
@@ -510,13 +511,43 @@ defAbility('__seagull',{label:'Seagull Mode',dur:9,mods:{speed:1.35,jump:1.3,rea
     const near=Math.hypot(b.x-c.p.x,b.z-c.p.z)<6;c.hover(near?clamp(b.y-2.2,0,3):2.4);c.s.legs.forEach(l=>l.visible=c.p.y<.6);
     if(Math.random()<dt*.5)c.tone('sawtooth',1200,600,.18,.06)},
   end(c){c.burst(0xffffff,30,7);c.detach()}});
+// ---------- PLAYER POWERS (scouted by Claude from each player's own words) ----------
+// Carl: "I turn into a giant 8 foot player with ridiculously long arms and legs"
+defAbility('Carl',{label:'Giant Mode',desc:'Grows into an 8-foot giant with ridiculously long arms and legs: huge reach, long strides, heavier hits, but he can barely jump.',
+  dur:9,mods:{reach:1.45,speed:1.12,power:1.1,jump:.75},
+  start(c){const m=c.m;c.s.sc=m.g.scale.clone();c.s.hs=c.p.hs;c.s.legs=m.legs.map(l=>l.scale.y);c.s.arms=[m.arm.scale.y,m.arm2.scale.y];
+    c.s.k=0;c.p.hs=(c.p.hs||1)*1.3;c.burst(0xd8f03c,40,10);c.shake(.6);c.tone('sawtooth',90,40,.6,.16);c.fx('GIANT MODE','#ffd23f')},
+  update(c,dt){const m=c.m,k=c.s.k=Math.min(1,c.s.k+dt*3),e=k*k*(3-2*k),grow=1+.28*e;
+    m.g.scale.set(c.s.sc.x*(1+.1*e),c.s.sc.y*grow,c.s.sc.z*(1+.1*e));m.legs.forEach((l,i)=>l.scale.y=c.s.legs[i]*(1+.22*e));m.arm.scale.y=c.s.arms[0]*(1+.55*e);m.arm2.scale.y=c.s.arms[1]*(1+.55*e);
+    // heavy footsteps
+    if(Math.hypot(c.p.vx,c.p.vz)>4){c.s.step=(c.s.step||0)+dt;if(c.s.step>.38){c.s.step=0;c.tone('sine',70,35,.18,.14);c.shake(.12)}}},
+  end(c){const m=c.m;m.g.scale.copy(c.s.sc);m.legs.forEach((l,i)=>l.scale.y=c.s.legs[i]);m.arm.scale.y=c.s.arms[0];m.arm2.scale.y=c.s.arms[1];c.p.hs=c.s.hs;c.burst(0xd8f03c,24,7);c.tone('sine',300,120,.3,.1)}});
+// Everett: "Will have tuff music enter the hallway and give me 50% speed"
+defAbility('Everett',{label:'Tuff Music',desc:'A beat drops in the hallway: the lights pulse and he moves 50% faster until the song ends.',
+  dur:10,mods:{speed:1.5},
+  start(c){c.fx('🎵 TUFF MUSIC 🎵','#ff5ad8');const T=c.THREE;c.s.lt=new T.PointLight(0xff3fd0,2.2,30,1.5);scene.add(c.s.lt);c.s.beat=-1;c.s.notes=[];
+    c.s.bass=[55,55,65.4,49];},
+  update(c,dt){const bpm=140,b=Math.floor(c.t*bpm/60),ph=(c.t*bpm/60)%1,H=[.85,.55,.12,.95];
+    c.s.lt.position.set(c.p.x,7,c.p.z+c.p.dir*4);c.s.lt.color.setHSL(H[b%4],1,.55);c.s.lt.intensity=1+2.4*Math.max(0,1-ph*2.5);
+    if(b!==c.s.beat){c.s.beat=b;if(b%2===0)c.tone('sine',150,40,.22,.35);else c.tone('square',2200,1800,.04,.05);
+      if(b%4===0)c.tone('sawtooth',c.s.bass[(b/4|0)%4],c.s.bass[(b/4|0)%4]*.98,.5,.08);if(b%8===4)c.tone('triangle',880,860,.2,.06)}},
+  end(c){scene.remove(c.s.lt)}});
+// Shad: "Confusing everybody"
+const qTex=tex(128,64,(g,w,h)=>{g.font="bold 54px 'Russo One',Impact,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffd23f';g.strokeStyle='#3b1f5c';g.lineWidth=6;g.strokeText('???',w/2,h/2);g.fillText('???',w/2,h/2)},1,1,true);
+defAbility('Shad',{label:'Mass Confusion',desc:'Scrambles his opponent: their left and right swap, they react slower, and their aim goes everywhere.',
+  dur:8,
+  start(c){const o=c.opp;o.confused=true;c.fx('MASS CONFUSION','#b98aff');c.tone('triangle',700,300,.25,.08);setTimeout(()=>c.tone('triangle',300,700,.25,.08),220);
+    const sp=new c.THREE.Sprite(new c.THREE.SpriteMaterial({map:qTex,depthTest:false}));sp.scale.set(2,1,1);sp.position.y=7.6;c.s.sp=sp;models[o.team].g.add(sp);
+    if(!o.ai)setTimeout(()=>fx('Confused! Left and right are swapped','#b98aff'),700)},
+  update(c,dt){if(c.s.sp){c.s.sp.position.x=Math.sin(c.t*5)*.6;c.s.sp.material.rotation=Math.sin(c.t*7)*.3}},
+  end(c){c.opp.confused=false;if(c.s.sp)models[c.opp.team].g.remove(c.s.sp)}});
 // ================= end ability engine =================
 function newMatch(opp,ladder,demo){$('#chk').hidden=true;$('#tbar').hidden=true;cfg.plays++;save();
   models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});
   M={opp,ladder,demo,score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],
     P:[mkP(0,ME.n,false,ME.sk,ME),mkP(1,opp.n,true,opp.sk,opp)],ball:{x:0,y:0,z:0,vx:0,vy:0,vz:0,last:-1,hits:0,still:0,held:1,sb:0,serving:0}};
   models=M.P.map(p=>model(p.team,p.name,p.prof));
-  for(const p of M.P){p.cab=CUSTOM[p.name.trim().toLowerCase()]||null;p.pw=0;p.act2=null;p._c=null;p._pinit=0}
+  for(const p of M.P){p.cab=CUSTOM[p.name.trim().toLowerCase()]||null;if(p.cab)p.ab='';p.pw=0;p.act2=null;p._c=null;p._pinit=0;p.confused=false}
   if(M.demo){M.P[0].cab=CUSTOM['__seagull'];M.P[0].pw=1}
   const meLower=rv(ME)>rv(opp);M.server=meLower?0:1;
   $('#n1').textContent=opp.n;
@@ -605,7 +636,7 @@ function aiShot(p){const b=M.ball,o=M.P[1-p.team],first=b.last!==p.team,spd=Math
     const pass=r.pts.find(q=>p.dir>0?q.z>=o.z:q.z<=o.z);if(pass)sc+=Math.min(1,Math.abs(pass.x-o.x)/4)*.9+(pass.y<1?.4:0);
     if(sc>bs){bs=sc;best={side,pow}}}
   if(!best)best={side:0,pow:.6};
-  const e=(1-p.sk)*(1-.4*ST(p).acc);return{side:Math.abs(best.side)>1.3?best.side:clamp(best.side+rn()*e*.5,-1.2,1.2),pow:clamp(best.pow*(1+rn()*e*.15),.2,1)}}
+  const e=(1-p.sk)*(1-.4*ST(p).acc)*(p.confused?3:1)+(p.confused?.3:0);return{side:Math.abs(best.side)>1.3?best.side:clamp(best.side+rn()*e*.5,-1.2,1.2),pow:clamp(best.pow*(1+rn()*e*.15),.2,1)}}
 function brain(p,dt){const b=M.ball;
   if(M.slow&&!p.ai&&M.phase==='rally'){if(M.slow.t<.22)return[0,0];// beat to watch the pop, then run it down
     const tx=b.x,tz=b.z-p.dir*.8,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.12)return[0,0];const s=Math.min(moveSp(p),d*7);return[dx/d*s,dz/d*s]}let tx=clamp(b.x*(p.ai?.5:.4),-1.8,1.8),tz=p.camp?MID-p.dir*NZ*.5:homeZ(p);
@@ -614,7 +645,7 @@ function brain(p,dt){const b=M.ball;
   else{const mine=b.last===p.team&&!(b.hits===1&&p.popped),pt=mine?null:intercept(p);
     if(pt){tx=pt.x;tz=pt.z-p.dir*.7;if(pt.y>6.8&&Math.hypot(pt.x-p.x,pt.z-p.z)<2.2&&pt.t<.32&&p.y<.05)p.vy=15*MD(p,'jump')*(1+.08*ST(p).jmp)*(AB(p)==='sky'?1.15:1)}}
   if(p.ai&&M.phase==='rally'&&!b.held&&inReach(p)&&p.swing<=0&&p.cool<=0&&(b.last!==p.team||(b.hits===1&&p.popped))){
-    const spd=Math.hypot(b.vx,b.vz),miss=(clamp((spd-28)/50,0,1)*(1-p.sk)*.9+.05*(1-p.sk))*(1-.4*ST(p).con);
+    const spd=Math.hypot(b.vx,b.vz),miss=(clamp((spd-28)/50,0,1)*(1-p.sk)*.9+.05*(1-p.sk))*(1-.4*ST(p).con)*(p.confused?1.8:1)+(p.confused?.06:0);
     if(Math.random()<miss)p.cool=.7;else{p.shot=aiShot(p);p.swing=.22;p.bestD=9}}
   const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.15)return[0,0];const s=Math.min(moveSp(p),d*6);return[dx/d*s,dz/d*s]}
 function startCheck(){M.phase='check';M.chk={t:0,m:.5,dur:3};drag=null;for(const p of M.P){p.vx=p.vz=0;p.swing=0;p.act='push';p.actT=0}
@@ -671,7 +702,7 @@ function aimShot(side,p){const op=openSide(),good=op!=null&&side!==0&&Math.sign(
 function act(shot){if(!M||M.paused)return;const p=M.P[0];
   if(M.phase==='serve'&&M.server===0){serve(p,clamp(shot.side||0,-1,1),meterAt(M.t));return}
   if(M.phase==='rally'&&p.swing<=0&&p.cool<=0){p.shot=shot;p.swing=.45;p.bestD=9;p.swingVis=0}}
-function padHit(side){if(!M||M.paused||M.phase==='over'||M.phase==='point')return;try{AC&&AC.resume()}catch(_){}
+function padHit(side){if(!M||M.paused||M.phase==='over'||M.phase==='point')return;if(M.P[0].confused)side=-side;try{AC&&AC.resume()}catch(_){}
   if(M.phase==='check')return chkTap();
   if(M.slow)return spikeTap(side);
   if(M.phase==='serve')act({side})}
@@ -906,7 +937,7 @@ function cardsScr(){const list=ROSTER.filter(o=>o.prof).sort((a,b)=>(a.r||99)-(b
     ${p.sig_moves?`<p><span>Signature</span>${esc(p.sig_moves)}</p>`:''}
     ${p.outfit&&p.outfit.text?`<p><span>Outfit</span>${esc(p.outfit.text)}</p>`:''}
     ${p.ability?`<p><span>Special ability</span>${esc(p.ability)}</p>`:''}
-    ${abOf(p)?`<p class="scout"><span>In the game</span><b>${esc(abName(p))}</b> (${ABIL[abOf(p)][0]}): ${esc(ABIL[abOf(p)][1])}</p>`:''}
+    ${CUSTOM[o.n.toLowerCase()]?`<p class="scout"><span>⚡ In the game</span><b>${esc(CUSTOM[o.n.toLowerCase()].label)}</b>: ${esc(CUSTOM[o.n.toLowerCase()].desc||'')} Fill the power meter, then tap ⚡.</p>`:abOf(p)?`<p class="scout"><span>In the game</span><b>${esc(abName(p))}</b> (${ABIL[abOf(p)][0]}): ${esc(ABIL[abOf(p)][1])}</p>`:''}
     ${p.parsed&&p.parsed.summary?`<p class="scout"><span>Claude's scouting report</span>${esc(p.parsed.summary)}</p>`:p.parsed?'':`<p class="pending">Waiting for Claude's scouting report</p>`}</article>`}).join('')}</div>`
     :`<p class="tag">No one has made their player yet. Be the first with Create your player.</p>`}</div>`)}
 function homeScr(){$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidden=true;$('#smeter').hidden=true;padEl.hidden=true;M=null;drag=null;hudEl.hidden=true;models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});models=[];
