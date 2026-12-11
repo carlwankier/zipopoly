@@ -76,7 +76,25 @@ html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;color:var(
 #hint[hidden]{display:none}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(13,27,46,.35);pointer-events:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(216,240,60,.85);box-shadow:0 2px 10px rgba(0,0,0,.5)}
-#joy[hidden],#swl[hidden],#rpb[hidden]{display:none}
+#joy[hidden],#swl[hidden],#rpb[hidden],#tut[hidden],#hand[hidden]{display:none}
+#tut{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);background:rgba(13,27,46,.94);border-left:6px solid var(--ball);border-radius:14px;padding:10px 14px 10px;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+@media(min-width:700px){#tut{left:50%;right:auto;transform:translateX(-50%);width:560px}}
+#tut small{font:800 11px Rubik,sans-serif;letter-spacing:1.5px;color:var(--mute)}#tut b{display:block;font:24px 'Russo One',sans-serif;color:var(--ball);margin:2px 0}
+#tut p{margin:0;font:600 15px/1.35 Rubik,sans-serif}#tut em{display:block;font:700 14px Rubik,sans-serif;font-style:normal;margin-top:6px;min-height:18px}
+#tut .tbtn{display:flex;justify-content:space-between;margin-top:6px}#tut .tbtn button{border:0;background:none;color:var(--mute);font:700 13px Rubik,sans-serif;padding:6px 2px}
+#tut .tbtn button#tutnext{background:var(--ball);color:var(--navy);border-radius:999px;padding:7px 16px}
+#hand{position:fixed;width:0;height:0;pointer-events:none;z-index:4}
+#hand i{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid var(--ball);box-shadow:0 0 18px rgba(216,240,60,.8)}
+#hand.drag i{animation:hDrag 2.2s ease-in-out infinite}@keyframes hDrag{0%{transform:translate(0,0);opacity:0}10%{opacity:1}40%{transform:translate(0,-70px)}70%{transform:translate(50px,-40px)}90%{opacity:1}100%{transform:translate(0,0);opacity:0}}
+#hand.dtap i{animation:hTap 1.4s infinite}@keyframes hTap{0%,40%,100%{transform:scale(1);opacity:.4}10%,30%{transform:scale(.7);opacity:1}20%{transform:scale(1)}}
+#hand.up i{animation:hUp 1.3s cubic-bezier(.3,.6,.4,1) infinite}@keyframes hUp{0%{transform:translate(0,40px);opacity:0}15%{opacity:1}70%{transform:translate(0,-120px);opacity:1}100%{transform:translate(0,-130px);opacity:0}}
+#hand.upright i{animation:hUR 1.3s cubic-bezier(.3,.6,.4,1) infinite}@keyframes hUR{0%{transform:translate(-30px,40px);opacity:0}15%{opacity:1}70%{transform:translate(55px,-110px);opacity:1}100%{transform:translate(60px,-120px);opacity:0}}
+#hand.side i{animation:hSide 1.3s cubic-bezier(.3,.6,.4,1) infinite}@keyframes hSide{0%{transform:translate(-80px,10px);opacity:0}15%{opacity:1}70%{transform:translate(80px,-20px);opacity:1}100%{transform:translate(85px,-22px);opacity:0}}
+#hand.down i{animation:hDown 1.4s infinite}@keyframes hDown{0%{transform:translate(0,-40px);opacity:0}15%{opacity:1}60%{transform:translate(0,40px);opacity:1}100%{transform:translate(0,45px);opacity:0}}
+#hand.slow i{animation:hSlow 2.4s linear infinite}@keyframes hSlow{0%{transform:translate(0,60px);opacity:0}10%{opacity:1}80%{transform:translate(0,-160px);opacity:1}100%{transform:translate(0,-165px);opacity:0}}
+#hand.fast i{animation:hFast .9s cubic-bezier(.2,.9,.3,1) infinite}@keyframes hFast{0%{transform:translate(0,40px);opacity:0}10%{opacity:1}40%{transform:translate(0,-150px);opacity:1}100%{transform:translate(0,-155px);opacity:0}}
+#hand.tapb i{animation:hTap 1.4s infinite}
+.b.hot{border-color:var(--ball);box-shadow:0 0 16px rgba(216,240,60,.45)}
 #rpb{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:rgba(13,27,46,.9);border-left:5px solid #ff4d4d;border-radius:10px;padding:6px 14px;font:700 14px Rubik,sans-serif;white-space:nowrap;pointer-events:none;text-align:center}
 #rpb b{font:18px 'Russo One',sans-serif;color:#ff6b6b;animation:pulse .5s infinite alternate}#rpb small{display:block;font-size:11px;color:var(--mute)}
 body.rp #cv{filter:saturate(.85) contrast(1.05)}
@@ -98,6 +116,8 @@ body.rp #cv{filter:saturate(.85) contrast(1.05)}
 <div id="pad" hidden></div>
 <div id="joy" hidden><i></i></div>
 <div id="swl" hidden></div>
+<div id="tut" hidden><small id="tutn"></small><b id="tutt"></b><p id="tutd"></p><em id="tutf"></em><div class="tbtn"><button data-t="skip">Skip tutorial</button><button data-t="next" id="tutnext" hidden>Next ▶</button></div></div>
+<div id="hand" hidden><i></i></div>
 <div id="rpb" hidden><b>▶ REPLAY</b> <span></span><small>tap to skip</small></div>
 <div id="ctlhelp" hidden><span>◀ drag to move · double-tap = dash</span><span>swipe to hit ▶</span></div>
 <button id="abtn" hidden aria-label="Use special ability">⚡<span></span></button>
@@ -178,7 +198,7 @@ if(typeof cfg.lad==='number'){cfg.ladder={Carl:cfg.lad};delete cfg.lad}
 let ME,LADDER;const rv=o=>o.r||99;
 function setMe(n){ME=ROSTER.find(o=>o.n===n)||ROSTER.find(o=>o.n==='Carl');cfg.me=ME.n;LADDER=ROSTER.filter(o=>o.r&&o!==ME).sort((a,b)=>b.r-a.r)}
 setMe(cfg.me);const lad=()=>cfg.ladder[ME.n]|0;
-const PRO=()=>cfg.ctrl!=='easy'||!!(M&&(M.chal||M.online));
+const PRO=()=>cfg.ctrl!=='easy'||!!(M&&(M.chal||M.online||M.tut));
 const save=()=>{try{localStorage.setItem('zipopoly',JSON.stringify(cfg))}catch(e){}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rn=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -836,14 +856,14 @@ function contact(p,shot,q){const b=M.ball;if(shot.pro&&shot.hard&&b.y>5&&!shot.p
   {const kind=shot.spike?'spike':shot.kind==='sail'?'sail':!shot.pop&&Math.abs(shot.side||0)>1.3?'bank':'';p.lastKind=kind||(shot.pop?'pop':'drive');
    // counters: a spike beats someone playing deep, a sail beats a camper, a bank makes everyone turn
    if(kind)others(p,o=>{if(!o.ai)return;const deep=Math.abs(o.z-(o.team?L:0))<17,mid=Math.abs(o.z-MID)<NZ+5;o.react+=kind==='spike'&&deep?.13:kind==='sail'&&mid?.22:kind==='bank'?.06:0});
-   if(kind==='sail'&&!p.ai)fx('Sail!','#9fd8ff')}
+   if(kind==='sail'&&!p.ai)fx('Sail!','#9fd8ff');if(M.tut&&!p.ai)tutHit(p.lastKind,shot)}
   if(b.serving){if(p.team===M.server)return point(1-p.team,'serve');b.serving=0}
   if(M.dbl&&b.last===p.team&&b.lastP===p&&!b.serving){return point(1-p.team,'double')}
   if(b.last===p.team)b.hits++;else{if(b.last>=0)M.st.rl++;b.hits=1;b.last=p.team}
   b.lastP=p;if(M.slow&&M.slow.forMate&&p!==M.P[0])M.slow=null;
   paintHud();hintText();
   if(b.hits>2)return point(1-p.team,'hits')}
-function whiff(p,msg){if(!p.ai&&M&&M.st)M.st.wh++;p.cool=.55;p.swing=0;p.act=(p.cab&&p.cab.hitAct)||'drive';p.actT=0;p.swingVis=.3;sfx('hit',.05);if(!p.ai){fx(msg||'Whiff!','#ff8a6b');buzz([20,30,20])}}
+function whiff(p,msg){if(M&&M.tut&&!p.ai)tutSay(msg==='Not your ball'?'Wait for it to come to you.':'Missed! Swipe when the ring on the ball turns GREEN (get to the yellow circle first).','#ffb36b');if(!p.ai&&M&&M.st)M.st.wh++;p.cool=.55;p.swing=0;p.act=(p.cab&&p.cab.hitAct)||'drive';p.actT=0;p.swingVis=.3;sfx('hit',.05);if(!p.ai){fx(msg||'Whiff!','#ff8a6b');buzz([20,30,20])}}
 // chance the human whiffs an automatic touch: fast balls + lower tiers miss more, like the computer does
 function humanMiss(p){const b=M.ball,spd=Math.hypot(b.vx,b.vy*.5,b.vz),far=clamp(sweetD(p)-.6,0,1);
   return(clamp((spd-28)/45,0,1)*(1-p.sk)*.6+.05*(1-p.sk)+far*.25*(1-p.sk))*(1-.4*ST(p).con)*(p.confused?1.8:1)+(p.confused?.06:0)}
@@ -915,9 +935,9 @@ function hitSpot(p){const r=sim(M.ball,2.4),sp=moveSp(p);let first=null,best=nul
   return best||first}
 // sweet-spot distance for skill swings: you can bend down for low balls, so below the waist counts less than above the head
 function sweetP(p){const b=M.ball,dy=b.y-(p.y+3.6);return Math.hypot((b.x-p.x)/2.6,(b.z-(p.z+p.dir*.8))/2.6,dy<0?dy/6:dy/4)}
-function dash(p){if(M&&M.online&&M.online.role==='guest'&&p===M.P[0]){NET.send({k:'i',jx:IN.jx,jy:IN.jy,d:1});return}if(!M||M.phase!=='rally'&&M.phase!=='serve'||p.dashCd>0)return;p.dash=.22;p.dashCd=1.1;sfx('whiff',.3);buzz(10)}
+function dash(p){if(M&&M.tut&&p===M.P[0]&&!(p.dashCd>0))M.tut.dashes=(M.tut.dashes||0)+1;if(M&&M.online&&M.online.role==='guest'&&p===M.P[0]){NET.send({k:'i',jx:IN.jx,jy:IN.jy,d:1});return}if(!M||M.phase!=='rally'&&M.phase!=='serve'&&!M.tut||p.dashCd>0)return;p.dash=.22;p.dashCd=1.1;sfx('whiff',.3);buzz(10)}
 function brain(p,dt){const b=M.ball;
-  if(M.chal&&p.team===1)return[0,0];
+  if((M.chal||M.tut)&&p.team===1)return[0,0];
   if(!p.ai&&(PRO()||p.remote)&&!(M.phase==='serve'&&p===srvP()))return proMove(p);
   if(M.slow&&!p.ai&&M.phase==='rally'&&!M.slow.forMate){if(M.slow.t<.22)return[0,0];// beat to watch the pop, then run it down
     const tx=b.x,tz=b.z-p.dir*.8,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.12)return[0,0];const s=Math.min(moveSp(p),d*7);return[dx/d*s,dz/d*s]}let tx=clamp(b.x*(p.ai?.5:.4),-1.8,1.8),tz=p.camp?MID-p.dir*NZ*.5:homeZ(p);
@@ -941,7 +961,7 @@ function startCheck(o){M.phase='check';M.chk={t:0,m:.5,dur:3,o};M.chkO=o;drag=nu
 function paintChk(){const c=M.chk;$('#chkbar').style.width=(c.m*100).toFixed(1)+'%';$('#chkt').textContent=Math.max(0,c.dur-c.t).toFixed(1)+'s'}
 function chkTap(){if(M&&M.online&&M.online.role==='guest'){NET.send({k:'tap'});sfx('hit',.3);buzz(8);return}if(M&&M.phase==='check'){M.chk.m=Math.min(1,M.chk.m+.07*(1+.15*ST(M.P[0]).chk)*(AB(M.P[0])==='jugg'?1.6:1));sfx('hit',.3);buzz(8)}}
 function endCheck(w){$('#chk').hidden=true;const lo=w===0?M.chk.o:M.P[0];lo.fallT=1.2;lo.fall=0;M.shake=.6;M.phase='rally';point(w,'check')}
-function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.chal)return chalPoint(team,why);
+function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.chal)return chalPoint(team,why);if(M.tut)return tutPoint(team,why);
   const lo=1-team,W=TN(team),Lz=TN(lo),col=team?'#ff6b6b':'#5ea2ff',lp=M.ball.lastP;
   let T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross'],double:['DOUBLE HIT',`${lp?lp.name:Lz} hit it twice in a row`]}[why];
   const St=M.st,rl=St.rl+1;const ace=!St.rl&&team===M.server&&(why==='exit'||why==='dead'),k=ace?'ace':why;St.w[team][k]=(St.w[team][k]||0)+1;St.best=Math.max(St.best,rl);if(ace)T=['ACE!',`${W} served a winner`];
@@ -953,7 +973,7 @@ function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.cha
   let sub=T[1]+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud()}
-function afterPoint(){if(M.chal){M.chal.wait=0;return M.chal.n>=M.chal.max?chalDone():chalFeed()}if(M.rpWhy&&startReplay())return;finishPoint()}
+function afterPoint(){if(M.tut)return tutAfter();if(M.chal){M.chal.wait=0;return M.chal.n>=M.chal.max?chalDone():chalFeed()}if(M.rpWhy&&startReplay())return;finishPoint()}
 function finishPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return result()}
   if(M.setWon!=null){M.score=[0,0];M.setWon=null}if(M.lastWin!==M.server&&M.dbl)M.srvIdx[M.lastWin]++;M.server=M.lastWin;setupServe()}
 // ---- trick-shot challenges: the ball is fed to you, 10 tries, make the shot ----
@@ -1062,6 +1082,57 @@ function guestResult(){if(!M)return;const won=M.win===M.P[0].team;hint.hidden=tr
   show(`<div class="panel"><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?'You win!':esc(M.P[1].name)+' wins'}</div><div class="sets">${M.sets.join('–')} in sets</div><p class="tag"><b style="color:var(--ball)">+${won?60:20} XP</b></p>
    <div class="row"><button class="b pri" data-a="online">Play online again</button><button class="b" data-a="home">Menu</button></div></div>`);netClose()}
 
+
+// ================= TUTORIAL: learn the Pro controls one step at a time on a real ball =================
+const TUT=[
+  {t:'Move',d:'Put your LEFT thumb down anywhere on the left half of the screen and drag. Walk to the yellow circle on the floor.',g:'drag',hs:'L',move:[-1.6,15]},
+  {t:'Move again',d:'Nice. Now walk to the next circle. You can drag your thumb in any direction, like a joystick.',g:'drag',hs:'L',move:[1.6,9]},
+  {t:'Dash',d:'Quickly tap TWICE on the left side (tap, then tap and hold) to dash. Do it 2 times.',g:'dtap',hs:'L',dash:2},
+  {t:'Hit it',d:'A ball is coming. Walk to the yellow circle, then SWIPE UP with your RIGHT thumb when the ring around the ball turns GREEN.',g:'up',hs:'R',feed:1,ok:k=>k!=='pop'},
+  {t:'Aim',d:'The way you swipe is where it goes. Swipe up and to the RIGHT to send it down the right side.',g:'upright',hs:'R',feed:1,ok:(k,s)=>k!=='pop'&&(s.side||0)<-.2,no:'That went left or straight. Swipe up AND to the right.'},
+  {t:'Bank shot',d:'Swipe mostly SIDEWAYS (left or right) to bank it off that wall.',g:'side',hs:'R',feed:1,ok:k=>k==='bank',no:'Not sideways enough. Swipe flatter, almost straight across.'},
+  {t:'Pop',d:'TAP with your right thumb (or swipe DOWN) to pop the ball up to yourself. Then swipe up to hit it. You get 2 hits.',g:'down',hs:'R',feed:1,pop:1,ok:(k,s,T)=>k!=='pop'&&T.popped,no:'Pop it first: just TAP (or swipe down) when the ball reaches you.'},
+  {t:'Sail',d:'A SLOW, LONG swipe up lobs it high, right over someone camping in the middle. Try one.',g:'slow',hs:'R',feed:1,camp:1,ok:k=>k==='sail',no:'Too quick. Drag slowly and far, about half a second, then let go.'},
+  {t:'Spike',d:'Tap to pop it up. As it comes down above your head, swipe up FAST. A fast swipe on a high ball is a spike.',g:'fast',hs:'R',feed:1,ok:k=>k==='spike',no:'Pop it, then swipe FAST while the ball is still high (above your head).'},
+  {t:'Serve',d:'You serve from your end. Watch the white needle. Swipe up the moment it is in the GREEN. The swipe direction picks the side.',g:'up',hs:'R',serve:1},
+  {t:'Your power',d:'When the ⚡ button in the corner fills up, tap it to use your player\'s special power. It fills as you play. That\'s it. You\'re ready!',g:'',info:1}];
+const tutM=new THREE.Mesh(new THREE.RingGeometry(.7,1.05,40),new THREE.MeshBasicMaterial({color:0xd8f03c,transparent:true,opacity:.9,depthWrite:false}));tutM.rotation.x=-Math.PI/2;tutM.visible=false;scene.add(tutM);
+function startTutorial(){newMatch(ROSTER.find(o=>o.n==='Boston')||LADDER[0],false);M.tut={i:-1,idle:1};M.scout='';hint.hidden=true;hudEl.hidden=true;$('#ctlhelp').hidden=true;$('#abtn').hidden=true;$('#toast').classList.remove('on');tutGo(0)}
+function tutSay(t,col){const e=$('#tutf');e.textContent=t;e.style.color=col||'#fff'}
+function tutHand(g,side){const h=$('#hand');h.className=g;h.hidden=!g;h.style.left=(side==='L'?innerWidth*.22:innerWidth*.74)+'px';h.style.top=(innerHeight*.72)+'px'}
+function tutGo(i){const T=M.tut;T.i=i;const st=TUT[i];T.ok=0;T.adv=0;T.popped=0;T.dashes=0;T.tries=0;M.slow=null;
+  if(!st)return tutDone();
+  $('#tut').hidden=false;$('#tutn').textContent=`STEP ${i+1} OF ${TUT.length}`;$('#tutt').textContent=st.t;$('#tutd').textContent=st.d;tutSay('');$('#tutnext').hidden=!st.info;
+  tutHand(st.g,st.hs);tutM.visible=false;$('#abtn').hidden=!st.info||!M.P[0].cab||M.P[0].cab.passive;if(st.info)paintAbtn();
+  const me=M.P[0],du=M.P[1];Object.assign(du,{x:0,z:st.camp?MID+NZ-1:L-6,vx:0,vz:0});
+  if(st.move||st.dash||st.info){T.idle=1;T.move=1;M.phase='point';M.t=0;const b=M.ball;Object.assign(b,{held:1,x:0,y:-5,z:-5});if(st.move){tutM.visible=true;tutM.position.set(st.move[0],.03,st.move[1])}return}
+  T.idle=0;T.move=0;
+  if(st.serve){M.server=0;M.srvIdx=[0,0];setupServe();$('#smeter').hidden=false;return}
+  M.phase='point';M.t=0;T.wait=1}
+function tutTick(dt){const T=M.tut,st=TUT[T.i];if(tutM.visible)tutM.scale.setScalar(1+.12*Math.sin(performance.now()/180));if(!st||T.ok)return;const me=M.P[0];
+  if(st.move&&Math.hypot(me.x-st.move[0],me.z-st.move[1])<.9)tutWin();
+  if(st.dash&&T.dashes>=st.dash)tutWin();
+  if(st.dash&&T.dashes)tutSay(`Dash ${T.dashes} of ${st.dash}`,'#7cff6b')}
+function tutWin(msg){const T=M.tut;if(T.ok)return;T.ok=1;tutM.visible=false;$('#hand').hidden=true;tutSay(msg||'✓ Got it!','#7cff6b');sfx('point');buzz(25);T.adv=1.3}
+function tutHit(kind,shot){const T=M.tut,st=TUT[T.i];if(!st||T.ok||!st.feed)return;
+  if(kind==='pop'){T.popped=1;if(st.pop)tutSay('Popped! Now swipe UP to hit it.','#7cff6b');else if(T.i===8)tutSay('Now swipe up FAST while it\'s high!','#7cff6b');return}
+  if(st.ok(kind,shot,T))return tutWin(kind==='spike'?'✓ SPIKE!':kind==='sail'?'✓ Sail!':kind==='bank'?'✓ Bank shot!':undefined);
+  tutSay(st.no||'Try again.','#ffb36b')}
+function tutFeed(){const T=M.tut,b=M.ball,me=M.P[0],st=TUT[T.i];M.phase='rally';M.t=0;M.slow=null;T.wait=0;T.popped=0;
+  Object.assign(me,{x:0,z:homeZ(me),vx:0,vz:0,vy:0,y:0,swing:0,cool:.1,popped:0});
+  const fz=12,TT=.85,x0=(Math.random()*2-1)*1;Object.assign(b,{held:0,serving:0,x:x0,y:2.4,z:fz+14,vx:-x0/TT*.4,vy:11,vz:-14/TT,last:1,hits:1,lastP:M.P[1],still:0,sb:0});
+  M.trail=[];T.t=0}
+function tutPoint(team,why){const T=M.tut,st=TUT[T.i];M.phase='point';M.t=0;
+  if(st&&st.serve){if(why==='serve'&&team===1)tutSay('That serve broke the rule (overhit or no bounce). Swipe when the needle is IN the green.','#ffb36b');else tutWin('✓ Good serve!')}
+  else if(st&&!T.ok&&why==='ceil')tutSay('Ceiling! That\'s a point for them in a real game. Try again.','#ffb36b');
+  else if(st&&!T.ok&&why==='dead'&&team===1)tutSay('It died on your side. Hit it before it stops rolling.','#ffb36b')}
+function tutAfter(){const T=M.tut,st=TUT[T.i];if(!st||T.ok)return;if(st.serve){M.server=0;setupServe();return}if(st.feed)tutFeed()}
+function tutDone(){cfg.tutDone=true;save();$('#abtn').hidden=true;$('#tut').hidden=true;$('#hand').hidden=true;tutM.visible=false;M.phase='over';
+  show(`<div class="panel" style="max-width:420px"><div class="res" style="color:var(--ball)">You're ready!</div><p class="tag" style="max-width:none">Quick recap: <b>left thumb</b> moves, <b>right thumb</b> swipes. Up = hit, sideways = bank, tap/down = pop, slow = sail, fast on a high ball = spike. Swipe when the ring is <b style="color:#7cff6b">green</b>.</p>
+   <div class="btns"><button class="b pri" data-a="tutplay">Play your first match <small>vs Shad</small></button><button class="b" data-a="chals">Try trick shots</button><button class="b" data-a="tut">Do the tutorial again</button><button class="b" data-a="home">Menu</button></div></div>`)}
+function tutExit(){if(!M||!M.tut)return;$('#tut').hidden=true;$('#hand').hidden=true;tutM.visible=false;cfg.tutDone=true;save();homeScr()}
+$('#tut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='skip')tutExit();else if(M&&M.tut){M.tut.ok=1;tutGo(M.tut.i+1)}});
+
 // ---- instant replay: keep the last few seconds of positions, play big moments back in slow motion ----
 function recFrame(){const b=M.ball,r=M.rec||(M.rec=[]);r.push({b:[b.x,b.y,b.z],P:M.P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.act,p.actT,p.anim,p.fall||0,p.swingVis,p.vy])});if(r.length>320)r.shift()}
 function startReplay(){const fr=(M.rec||[]).slice(-150);if(fr.length<40)return false;const e=fr[fr.length-1].b,s0=fr[Math.max(0,fr.length-60)].b;
@@ -1074,10 +1145,13 @@ function step(dt){
   M.t+=dt;M.clock+=dt;M.ceilFlash-=dt;M.shake=Math.max(0,(M.shake||0)-dt);
   const b=M.ball;if(M.phase==='over')return;
   if(M.phase==='replay')return replayStep(dt);
+  if(M.tut&&M.tut.adv>0){M.tut.adv-=dt;if(M.tut.adv<=0){M.tut.adv=0;tutGo(M.tut.i+1);if(!M.tut||M.phase==='over')return}}
   if(M.phase!=='point'||M.t<.7){M.rf=(M.rf||0)+1;if(M.rf%2===0)recFrame()}
   if(M.slow){M.slow.t+=dt;if(M.phase!=='rally'){M.slow=null;hintText()}}
   for(const p of M.P)if(p.fallT>0){p.fallT-=dt;p.fall=Math.min(1,p.fall+dt*5)}
   if(M.phase==='point'&&M.chal&&M.chal.wait){if(M.t>.6)afterPoint();return}
+  if(M.tut&&M.tut.wait&&M.phase==='point'){if(M.t>.8)tutFeed();return}
+  if(M.tut&&M.tut.idle){if(M.tut.move)tutTick(dt);for(const p of M.P){const[tvx,tvz]=brain(p,dt);const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a);p.x+=p.vx*dt;p.z+=p.vz*dt;p.x=clamp(p.x,-HW+.6,HW-.6);p.z=clamp(p.z,.4,MID+NZ);p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.dash=(p.dash||0)-dt;p.dashCd=(p.dashCd||0)-dt}return}
   if(M.phase==='point'){phys(b,dt);for(const p of M.P)if(p.strut>0){p.strut-=dt;p.vz=p.dir*3.2;p.z+=p.vz*dt;p.anim+=3.2*dt*1.3;if(p.strut<=0)p.vz=0}if(M.t>1.9)afterPoint();return}
   if(M.phase==='check'){const c=M.chk;c.t+=dt;if(!c.o.remote)c.m-=(.16+.3*c.o.sk)*(1+.15*ST(c.o).chk)*(AB(c.o)==='jugg'?1.6:1)*dt;paintChk();
     if(c.m>=1||c.m<=0||c.t>=c.dur)endCheck(c.m>=.5?0:1);return}
@@ -1093,7 +1167,8 @@ function step(dt){
     const lim=M.phase==='serve'?[[.4,MID-NZ],[MID+NZ,L-.4]]:[[.4,MID+NZ],[MID-NZ,L-.4]];p.z=clamp(p.z,lim[p.team][0],lim[p.team][1]);
     p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt;p.dash=(p.dash||0)-dt;p.dashCd=(p.dashCd||0)-dt}
   abilityStep(dt);
-  if(M.phase==='rally'&&!M.slow&&!M.chal&&Math.abs(M.P[0].z-MID)<=NZ){const o=OPP(M.P[0]).find(o=>Math.abs(o.z-MID)<=NZ);if(o)return startCheck(o)}
+  if(M.tut)tutTick(dt);
+  if(M.phase==='rally'&&!M.slow&&!M.chal&&!M.tut&&Math.abs(M.P[0].z-MID)<=NZ){const o=OPP(M.P[0]).find(o=>Math.abs(o.z-MID)<=NZ);if(o)return startCheck(o)}
   {const sm=$('#smeter'),mine=M.phase==='serve'&&srvP()===M.P[0];sm.hidden=!mine;if(mine)sm.querySelector('i').style.left=(meterAt(M.t)*100).toFixed(1)+'%'}
   if(M.phase==='serve'){const s=srvP();b.x=s.x+.6*s.dir;b.z=s.z+s.dir*.9;b.y=2.6+Math.sin(M.t*5)*.15;return}
   {const me=M.P[0];if(!PRO()&&M.phase==='rally'&&!M.slow&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):b.last!==0)&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){if(Math.random()<humanMiss(me)){whiff(me,Math.hypot(b.vx,b.vz)>45?'Too fast!':'Whiff!');me.cool=.7}else{me.shot=me.cab&&me.cab.noPop&&b.last!==0?aimShot(M.call??openSide()??0,me):{slow:1};M.call=null;me.swing=.45;me.bestD=9}}}
@@ -1177,7 +1252,7 @@ addEventListener('keydown',e=>{if(!M||M.paused&&e.key!=='Escape')return;const k=
   if(m!=null){e.preventDefault();padHit(m)}
   if(k==='ArrowUp'||k==='w'){e.preventDefault();if(M.phase==='check')chkTap();else if(M.slow)spikeTap()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&M&&!M.paused&&M.phase!=='over')pause()});
-function hintText(){if(!M)return;const b=M.ball,me=M.P[0];let s='';
+function hintText(){if(!M)return;if(M.tut){hint.hidden=true;return}const b=M.ball,me=M.P[0];let s='';
   if(M.scout&&M.clock<3.4&&M.sid===1)s='Scouting: '+M.scout;
   else if(M.phase==='serve')s=srvP()===me?(PRO()?'Serve: swipe (direction = side) when the needle hits green':'Serve: tap a side when the needle hits green'):`${srvP().name} is serving`;
   else if(PRO()&&M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Swipe to call their side!`;
@@ -1437,7 +1512,7 @@ function cardsScr(){const list=ROSTER.filter(o=>o.prof).sort((a,b)=>(a.r||99)-(b
     ${CUSTOM[o.n.toLowerCase()]?`<p class="scout"><span>⚡ In the game</span><b>${esc(CUSTOM[o.n.toLowerCase()].label)}</b>: ${esc(CUSTOM[o.n.toLowerCase()].desc||'')} Fill the power meter, then tap ⚡.</p>`:abOf(p)?`<p class="scout"><span>In the game</span><b>${esc(abName(p))}</b> (${ABIL[abOf(p)][0]}): ${esc(ABIL[abOf(p)][1])}</p>`:''}
     ${p.parsed&&p.parsed.summary?`<p class="scout"><span>Claude's scouting report</span>${esc(p.parsed.summary)}</p>`:p.parsed?'':`<p class="pending">Waiting for Claude's scouting report</p>`}</article>`}).join('')}</div>`
     :`<p class="tag">No one has made their player yet. Be the first with Create your player.</p>`}</div>`)}
-function homeScr(){netClose();endPowers();$('#ctlhelp').hidden=true;joyEl.hidden=true;spotM.visible=false;$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidden=true;$('#smeter').hidden=true;padEl.hidden=true;M=null;drag=null;hudEl.hidden=true;models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});models=[];
+function homeScr(){netClose();endPowers();$('#tut').hidden=true;$('#hand').hidden=true;tutM.visible=false;$('#ctlhelp').hidden=true;joyEl.hidden=true;spotM.visible=false;$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidden=true;$('#smeter').hidden=true;padEl.hidden=true;M=null;drag=null;hudEl.hidden=true;models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});models=[];
   const N=LADDER.length,done=lad()>=N,nx=LADDER[Math.min(lad(),N-1)];
   show(`<div class="panel two"><div><div class="logo"><small>OLYMPIC</small>ZIPOPOLY</div>
   <p class="tag">Keep it low. Keep it flat. Don't touch the ceiling.</p></div>
@@ -1445,6 +1520,7 @@ function homeScr(){netClose();endPowers();$('#ctlhelp').hidden=true;joyEl.hidden
    <button class="b pri" data-a="ladder">${done?'Ladder champion! Replay '+esc(nx.n):'Ladder'} <small>${done?`${N} of ${N} beaten`:`Next: ${esc(nx.n)} · ${nx.t} tier · ${lad()}/${N}`}</small></button>
    <button class="b" data-a="pickme">Playing as ${esc(ME.n)} ${tierB(ME.t)}</button>
    <div class="opts"><button class="b" data-a="pick">Quick match <small>1 v 1</small></button><button class="b" data-a="doubles">Doubles <small>2 v 2</small></button></div>
+   <button class="b${cfg.tutDone?'':' hot'}" data-a="tut">${cfg.tutDone?'Controls tutorial':'New here? Learn the controls'} <small>2 minutes</small></button>
    <button class="b" data-a="online">Play a friend online <small>Room code</small></button>
    <div class="opts"><button class="b" data-a="career">Career <small>Level ${lvlOf(car().xp)} · ${titleOf(lvlOf(car().xp))}</small></button><button class="b" data-a="chals">Trick shots <small>Challenges</small></button></div>
    <div class="opts"><button class="b" data-a="form">${myTok()?'Edit your player':'Claim your player'}</button><button class="b" data-a="cards">Player cards</button>${myTok()?'<button class="b" data-a="dispute">Dispute my rating</button>':''}</div>
@@ -1522,7 +1598,7 @@ const acts={home:homeScr,pick:pickScr,how:howScr,resume,
   demo:()=>newMatch(ROSTER.find(o=>o.n==='Ben')||LADDER[0],false,true),pickme:()=>pickScr(1),form:()=>formScr(),claim:v=>formScr(v),dispute:disputeScr,cards:cardsScr,meas:v=>{setMe(v);save();homeScr()},me:v=>{setMe(ROSTER[+v].n);save();homeScr()},
   play:v=>newMatch(ROSTER[+v],false),
   chals:chalScr,chalbd:v=>chalBoard(v,null,false),chalgo:v=>newMatch(ROSTER.find(o=>o.n==='Boston')||LADDER[0],false,false,null,v),
-  career:()=>careerScr(),online:()=>onlineScr(),ohost:()=>hostRoom(),ojoin:()=>joinRoom(),trail:v=>{cfg.trail=v;save();careerScr()},
+  career:()=>careerScr(),tut:()=>startTutorial(),tutplay:()=>newMatch(ROSTER.find(o=>o.n==='Shad')||LADDER[0],false),online:()=>onlineScr(),ohost:()=>hostRoom(),ojoin:()=>joinRoom(),trail:v=>{cfg.trail=v;save();careerScr()},
   rematch:()=>newMatch(M.opp,M.ladder,M.demo,M.dbl),
   doubles:()=>doublesScr(),dstart:()=>{const g=id=>ROSTER.find(o=>o.n===$('#'+id).value);const d={mate:g('dmate'),opps:[g('do1'),g('do2')]};
     if(new Set([ME.n,d.mate.n,d.opps[0].n,d.opps[1].n]).size<4){$('#derr2').textContent='Pick four different players.';return}cfg.dbl=[d.mate.n,d.opps[0].n,d.opps[1].n];save();newMatch(d.opps[0],false,false,d)},
@@ -1531,7 +1607,7 @@ ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[
 pbtn.addEventListener('click',pause);
 $('#abtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!M)return;if(M.online&&M.online.role==='guest'){NET.send({k:'act'});return}if(!M.paused||M.online)activate(M.P[0])});
 window.ZIPO={defAbility,THREE};
-window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot};
+window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot,dash};window.__TUT=TUT;
 homeScr();
 loadProfiles().then(ok=>{if(ok&&!M&&!ui.hidden&&ui.querySelector('[data-a=ladder]'))homeScr()});
 }
