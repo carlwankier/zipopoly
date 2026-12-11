@@ -807,7 +807,7 @@ function setupServe(){M.phase='serve';M.t=0;M.sid=(M.sid||0)+1;Object.assign(M.b
   M.chk=null;
   M.trail=[];paintHud();hintText();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
 function inSide(p,z){return p.team?z>=MID-NZ:z<=MID+NZ}
-function inReach(p){const b=M.ball,ex=(AB(p)==='reach'?.5:0)+(MD(p,'reach')-1)*3;return Math.hypot(b.x-p.x,b.z-p.z)<=2.6+ex&&b.y>=p.y-.3&&b.y<=p.y+7.6*(p.hs||1)+ex}
+function inReach(p){const b=M.ball,ex=(AB(p)==='reach'?.5:0)+(MD(p,'reach')-1)*3+(!p.ai&&PRO()?.6:0);return Math.hypot(b.x-p.x,b.z-p.z)<=2.6+ex&&b.y>=p.y-.3&&b.y<=p.y+7.6*(p.hs||1)+ex}
 function clutchOn(p){if(!M||AB(p)!=='clutch')return false;const o=1-p.team,s=M.score;return s[o]>=4&&s[o]>s[p.team]}
 function sweetD(p){const b=M.ball;return Math.hypot((b.x-p.x)/2.6,(b.z-(p.z+p.dir*.8))/2.6,(b.y-(p.y+3.8))/4)}
 function others(p,f){for(const o of M.P)if(o.team!==p.team)f(o)}
@@ -881,12 +881,12 @@ function swingStep(p,dt){if(p.swing<=0)return;p.swing-=dt;const b=M.ball;
   if(!b.held&&M.phase==='rally'&&inReach(p)){const d=sweetD(p);
     const dd=p.shot&&p.shot.pro?sweetP(p):d;if(dd<p.bestD-.002)p.bestD=dd;else{p.swing=0;return contact(p,p.shot,qOf(p,dd))}}
   if(p.swing<=0){if(!b.held&&M.phase==='rally'&&inReach(p))return contact(p,p.shot,qOf(p,p.shot&&p.shot.pro?sweetP(p):sweetD(p)));
-    if(p.shot&&p.shot.pro){whiff(p,M.ball.last===p.team&&!(M.ball.hits===1&&p.popped)?'Not your ball':'Swing and miss');p.cool=.35}
+    if(p.shot&&p.shot.pro){whiff(p,M.ball.last===p.team&&!(M.ball.hits===1&&p.popped)?'Not your ball':'Swing and miss');p.cool=.15}
     else{p.cool=.15;if(!p.ai){sfx('whiff');fx('Too early','#9fb0c8')}}}}
 // how clean a skill swing is: harder shots have a smaller sweet spot, and higher tiers get a little more room
 function qOf(p,d){const s=p.shot;if(!(s&&s.pro))return 1-d*.9;const b=M.ball;
   const df=s.pop?.7:s.kind==='sail'?1.15:(s.hard&&b.y>5)?1.45:Math.abs(s.side||0)>1.3?1.3:.95+.35*(s.pow||.6);
-  return clamp(1-d*df*(1.3-.35*p.sk)*(p.confused?1.4:1),0,1)}
+  return clamp(1.05-d*df*(1-.3*p.sk)*(p.confused?1.4:1),0,1)}
 function intercept(p){const b=p.track&&p.track.live?p.track:M.ball;if(b.held)return null;const r=sim(b,2.4),sp=moveSp(p);
   let best=null,bs=1e9;const hz=homeZ(p);
   for(const pt of r.pts){if(!inSide(p,pt.z))continue;const top=7.4+(p.y<.05?3.2:0);if(pt.y>top)continue;
@@ -925,6 +925,9 @@ const IN={joy:null,jx:0,jy:0,kx:0,ky:0,sw:null,lastJoy:0,keys:{}};
 function proMove(p){const rem=p.remote;let jx=rem?NET.rin.jx:IN.jx+IN.kx,jy=rem?NET.rin.jy:IN.jy+IN.ky;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const sp=moveSp(p)*(p.dash>0?1.75:1),cd=rem?(p.team?-1:1):(M.camDir||1);// screen up = the way the camera faces; screen right = -x when facing +z
   if(m>.12)return[-jx*sp*cd,-jy*sp*cd];
+  // auto-run (on by default): with your thumb off the stick, you run to where you can hit the ball
+  if(cfg.assist!==false&&comingTo(p)){p._spT=(p._spT||0)-1/120;if(p._spT<=0){p._sp=hitSpot(p);p._spT=.08}const q=p._sp;
+    if(q){const dx=q.x-p.x,dz=q.z-p.dir*.8-p.z,d=Math.hypot(dx,dz);if(d<.2)return[0,0];const s2=Math.min(moveSp(p)*(p.dash>0?1.75:.82),d*7);return[dx/d*s2,dz/d*s2]}}
   const b=M.ball;if(M.phase==='rally'&&(b.held||b.last===p.team)&&!(b.hits===1&&p.popped)&&!(M.dbl&&M.tk[p.team]===p&&b.last===p.team&&b.lastP!==p)){
     const tx=M.dbl?laneX(p):clamp(b.x*.4,-1.8,1.8),tz=homeZ(p),dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.3)return[0,0];const s2=Math.min(moveSp(p)*.5,d*4);return[dx/d*s2,dz/d*s2]}
   return[0,0]}
@@ -935,6 +938,7 @@ function hitSpot(p){const r=sim(M.ball,2.4),sp=moveSp(p);let first=null,best=nul
   return best||first}
 // sweet-spot distance for skill swings: you can bend down for low balls, so below the waist counts less than above the head
 function sweetP(p){const b=M.ball,dy=b.y-(p.y+3.6);return Math.hypot((b.x-p.x)/2.6,(b.z-(p.z+p.dir*.8))/2.6,dy<0?dy/6:dy/4)}
+function comingTo(p){const b=M.ball;return M.phase==='rally'&&!b.held&&(M.dbl?M.tk[p.team]===p&&(b.last!==p.team||(b.hits===1&&b.lastP!==p)):(b.last!==p.team||(b.hits===1&&p.popped)))}
 function dash(p){if(M&&M.tut&&p===M.P[0]&&!(p.dashCd>0))M.tut.dashes=(M.tut.dashes||0)+1;if(M&&M.online&&M.online.role==='guest'&&p===M.P[0]){NET.send({k:'i',jx:IN.jx,jy:IN.jy,d:1});return}if(!M||M.phase!=='rally'&&M.phase!=='serve'&&!M.tut||p.dashCd>0)return;p.dash=.22;p.dashCd=1.1;sfx('whiff',.3);buzz(10)}
 function brain(p,dt){const b=M.ball;
   if((M.chal||M.tut)&&p.team===1)return[0,0];
@@ -1088,7 +1092,7 @@ const TUT=[
   {t:'Move',d:'Put your LEFT thumb down anywhere on the left half of the screen and drag. Walk to the yellow circle on the floor.',g:'drag',hs:'L',move:[-1.6,15]},
   {t:'Move again',d:'Nice. Now walk to the next circle. You can drag your thumb in any direction, like a joystick.',g:'drag',hs:'L',move:[1.6,9]},
   {t:'Dash',d:'Quickly tap TWICE on the left side (tap, then tap and hold) to dash. Do it 2 times.',g:'dtap',hs:'L',dash:2},
-  {t:'Hit it',d:'A ball is coming. Walk to the yellow circle, then SWIPE UP with your RIGHT thumb when the ring around the ball turns GREEN.',g:'up',hs:'R',feed:1,ok:k=>k!=='pop'},
+  {t:'Hit it',d:'A ball is coming. Your player runs to it for you (you can still steer). SWIPE UP with your RIGHT thumb when the ring around the ball turns GREEN. Swiping a little early is fine.',g:'up',hs:'R',feed:1,ok:k=>k!=='pop'},
   {t:'Aim',d:'The way you swipe is where it goes. Swipe up and to the RIGHT to send it down the right side.',g:'upright',hs:'R',feed:1,ok:(k,s)=>k!=='pop'&&(s.side||0)<-.2,no:'That went left or straight. Swipe up AND to the right.'},
   {t:'Bank shot',d:'Swipe mostly SIDEWAYS (left or right) to bank it off that wall.',g:'side',hs:'R',feed:1,ok:k=>k==='bank',no:'Not sideways enough. Swipe flatter, almost straight across.'},
   {t:'Pop',d:'TAP with your right thumb (or swipe DOWN) to pop the ball up to yourself. Then swipe up to hit it. You get 2 hits.',g:'down',hs:'R',feed:1,pop:1,ok:(k,s,T)=>k!=='pop'&&T.popped,no:'Pop it first: just TAP (or swipe down) when the ball reaches you.'},
@@ -1213,7 +1217,7 @@ function swipeShot(dx,dy,dur,p){const U=Math.min(innerWidth,innerHeight),len=Mat
   if(dy>0&&dy>Math.abs(dx)*.7)return canPop?{pop:1,pro:1,label:'Pop'}:{side:0,pow:.45,pro:1,label:'Soft'};
   const up=Math.max(8,-dy),r=dx/up,pow=clamp(len/.42,.3,1),spd=len/Math.max(.05,dur/1000);
   let side,lab;if(Math.abs(r)>1.35){side=-Math.sign(dx)*2*cd;lab=(dx>0?'Bank right':'Bank left')}else{side=clamp(-r*1.15,-1,1)*cd;lab=Math.abs(r)<.25?'Middle':r>0?'Right':'Left'}
-  if(dur>300&&len>.16&&Math.abs(side)<=1&&spd<1.6)return{side,pow,kind:'sail',pro:1,label:'Sail '+lab.toLowerCase()};
+  if(dur>420&&len>.2&&Math.abs(side)<=1&&spd<1.3)return{side,pow,kind:'sail',pro:1,label:'Sail '+lab.toLowerCase()};
   const hard=spd>1.9&&pow>.55;return{side,pow,hard,pro:1,label:(hard&&b.y>4.6?'Spike ':hard?'Rip ':'')+lab}}
 function proSwing(shot){if(!M||M.paused&&!M.online)return;if(M.online&&M.online.role==='guest'){NET.send({k:'sw',shot,m:meterAt(guestT())});return}doSwing(M.P[0],shot)}
 function doSwing(p,shot){
@@ -1222,21 +1226,22 @@ function doSwing(p,shot){
   if(M.slow&&M.slow.forMate){const sd=shot.pop?0:Math.abs(shot.side)>1.3?Math.sign(shot.side)*2:Math.round(shot.side||0);M.slow.pick=sd;fx(`${M.slow.forMate.name}: ${PAD.find(x=>x.s===sd).l.replace(/[↖↗]/g,'').trim()}!`,'#7cff6b');return}
   if(M.phase!=='rally'||p.cool>0||p.swing>0)return;
   if(p.confused&&shot.side)shot.side=-shot.side;
-  p.shot=shot;p.swing=shot.pop?.3:shot.hard?.17:.22;p.bestD=9;p.swingVis=0}
+  p.shot=shot;p.swing=shot.pop?.6:shot.hard?.45:.55;p.bestD=9;p.swingVis=0}// swipe a bit early and it waits for the ball
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{AC&&AC.resume()}catch(_){}if(!M||M.paused||M.phase==='over')return;
   if(M.phase==='replay')return endReplay();
   if(M.phase==='check')return chkTap();
   if(!PRO()){if(M.slow)spikeTap();return}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(e.clientX<innerWidth*.45&&!IN.joy){const now=performance.now();if(now-IN.lastJoy<270)dash(M.P[0]);IN.lastJoy=now;
-    IN.joy={id:e.pointerId,x:e.clientX,y:e.clientY};IN.jx=IN.jy=0;joyEl.hidden=false;paintJoy()}
+    IN.joy={id:e.pointerId,x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,t:performance.now()};IN.jx=IN.jy=0;joyEl.hidden=false;paintJoy()}
   else if(!IN.sw)IN.sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}});
 cv.addEventListener('pointermove',e=>{if(!M)return;
   if(IN.joy&&e.pointerId===IN.joy.id){const R=Math.min(innerWidth,innerHeight)*.11;let dx=(e.clientX-IN.joy.x)/R,dy=(e.clientY-IN.joy.y)/R;const m=Math.hypot(dx,dy);
     if(m>1.6){IN.joy.x+=dx/m*(m-1.6)*R*.5;IN.joy.y+=dy/m*(m-1.6)*R*.5}// joystick follows a thumb that slides far
     if(m>1){dx/=m;dy/=m}IN.jx=dx;IN.jy=dy;paintJoy()}
   else if(IN.sw&&e.pointerId===IN.sw.id){const dx=e.clientX-IN.sw.x,dy=e.clientY-IN.sw.y;if(Math.hypot(dx,dy)>20){const sh=swipeShot(dx,dy,performance.now()-IN.sw.t,M.P[0]);swl.textContent=sh.label;swl.style.left=e.clientX+'px';swl.style.top=e.clientY+'px';swl.hidden=false}}});
-const upH=e=>{if(IN.joy&&e.pointerId===IN.joy.id){IN.joy=null;IN.jx=IN.jy=0;joyEl.hidden=true}
+const upH=e=>{if(IN.joy&&e.pointerId===IN.joy.id){const j=IN.joy,dx=e.clientX-j.ox,dy=e.clientY-j.oy,dt=performance.now()-j.t,U=Math.min(innerWidth,innerHeight);IN.joy=null;IN.jx=IN.jy=0;joyEl.hidden=true;
+    if(dt<240&&Math.hypot(dx,dy)>U*.09&&dy<0&&M&&PRO())proSwing(swipeShot(dx,dy,dt,M.P[0]))}// a quick flick on the left side is a hit too
   else if(IN.sw&&e.pointerId===IN.sw.id){const s0=IN.sw;IN.sw=null;swl.hidden=true;if(M&&!M.paused&&PRO())proSwing(swipeShot(e.clientX-s0.x,e.clientY-s0.y,performance.now()-s0.t,M.P[0]))}};
 cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
 function keyMove(){const k=IN.keys;IN.kx=(k.d||k.ArrowRight?1:0)-(k.a||k.ArrowLeft?1:0);IN.ky=(k.s||k.ArrowDown?1:0)-(k.w||k.ArrowUp?1:0)}
@@ -1256,7 +1261,7 @@ function hintText(){if(!M)return;if(M.tut){hint.hidden=true;return}const b=M.bal
   if(M.scout&&M.clock<3.4&&M.sid===1)s='Scouting: '+M.scout;
   else if(M.phase==='serve')s=srvP()===me?(PRO()?'Serve: swipe (direction = side) when the needle hits green':'Serve: tap a side when the needle hits green'):`${srvP().name} is serving`;
   else if(PRO()&&M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Swipe to call their side!`;
-  else if(PRO())s=cfg.plays<=4&&M.clock<30?'Get to the yellow circle, then swipe as the ring turns green':'';
+  else if(PRO())s=cfg.plays<=4&&M.clock<30?'Swipe up as the ring turns green (a little early is fine)':'';
   else if(M.phase==='check')s='';
   else if(M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Call a side for the attack!`;
   else if(M.slow)s=M.dbl?'Your partner set you up. Pick a side!':'Pick a side! Hit it in the air or after a bounce';
@@ -1530,18 +1535,19 @@ function homeScr(){netClose();endPowers();$('#tut').hidden=true;$('#hand').hidde
     <button class="b" data-a="opt" data-v="snd">Sound: ${cfg.snd?'On':'Off'}</button>
     <button class="b" data-a="opt" data-v="gfx">Graphics: ${cfg.gfx==='low'?'Fast':'High'}</button>
     <button class="b" data-a="opt" data-v="ctrl">Controls: ${PRO()?'Pro':'Easy'}</button>
-    <button class="b" data-a="opt" data-v="rp">Replays: ${cfg.rp!==false?'On':'Off'}</button></div></div></div>`)}
+    <button class="b" data-a="opt" data-v="rp">Replays: ${cfg.rp!==false?'On':'Off'}</button>
+    <button class="b" data-a="opt" data-v="assist">Auto-run: ${cfg.assist!==false?'On':'Off'}</button></div></div></div>`)}
 function pickScr(me){const list=ROSTER.map((o,i)=>[o,i]).filter(([o])=>me||o!==ME);
   show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>${me?'Who are you playing as?':'Pick your opponent'}</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
   <div class="grid">${list.map(([o,i])=>`<button class="b${me&&o===ME?' pri':''}" data-a="${me?'me':'play'}" data-v="${i}"><span>${esc(o.n)}</span>${tierB(o.t)}</button>`).join('')}</div>
   <p class="tag" style="max-width:none;margin:0">${me?'Higher tiers run faster and hit harder. Each player keeps their own ladder progress.':`You're ${esc(ME.n)} (${ME.t} tier${ME.r?', #'+ME.r:''}). Lower-ranked player chooses serve. NR = not rated, plays at mid level.`}</p></div>`)}
 function howScr(){show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>How to play</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
   <div class="cols"><div><h3>Pro controls (default)</h3><ul>
-   <li><b>Left thumb: drag to move.</b> Double-tap to dash. Let go and you drift back to your spot once the ball is heading away.</li>
+   <li><b>Left thumb: drag to move</b> (optional: with <b>Auto-run</b> on, your player runs to the ball by itself; steer any time). Double-tap to dash.</li>
    <li>A <b style="color:#d8f03c">yellow circle</b> on the floor shows where to stand to hit the ball. It turns green when you're there.</li>
    <li><b>Right thumb: swipe to hit.</b> Direction = where it goes. Mostly sideways = bank it off that wall. Longer swipe = more power.</li>
    <li><b>Swipe down or tap = Pop</b> (set it up to yourself, or to your partner in doubles). <b>Slow, long swipe = Sail</b> (high lob over a camper). <b>Fast swipe on a high ball = Spike.</b></li>
-   <li>Timing ring on the ball: swing when it's <b style="color:#7cff6b">green</b> for a Perfect, yellow is OK, red is a mishit. Hard shots (spikes, banks, full power) have a smaller green window.</li>
+   <li>Swiping a little early is fine: your player waits and swings at the right moment. Timing ring on the ball: <b style="color:#7cff6b">green</b> = Perfect, yellow is OK, red is a mishit. Hard shots (spikes, banks, full power) have a smaller green window.</li>
    <li>Counters: a spike beats someone playing deep, a sail beats someone camping the middle, a bank makes everyone turn.</li>
    <li><b>Serve:</b> swipe when the needle is in the green. Swipe direction picks the side.</li>
    <li>Every computer player has a habit. Read the <b>Scouting</b> line at the start of a match.</li>
@@ -1602,7 +1608,7 @@ const acts={home:homeScr,pick:pickScr,how:howScr,resume,
   rematch:()=>newMatch(M.opp,M.ladder,M.demo,M.dbl),
   doubles:()=>doublesScr(),dstart:()=>{const g=id=>ROSTER.find(o=>o.n===$('#'+id).value);const d={mate:g('dmate'),opps:[g('do1'),g('do2')]};
     if(new Set([ME.n,d.mate.n,d.opps[0].n,d.opps[1].n]).size<4){$('#derr2').textContent='Pick four different players.';return}cfg.dbl=[d.mate.n,d.opps[0].n,d.opps[1].n];save();newMatch(d.opps[0],false,false,d)},
-  opt:v=>{if(v==='ctrl')cfg.ctrl=PRO()?'easy':'pro';else if(v==='rp')cfg.rp=cfg.rp===false;else if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
+  opt:v=>{if(v==='ctrl')cfg.ctrl=PRO()?'easy':'pro';else if(v==='rp')cfg.rp=cfg.rp===false;else if(v==='assist')cfg.assist=cfg.assist===false;else if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
 ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[a.dataset.a]){try{AC&&AC.resume()}catch(_){}acts[a.dataset.a](a.dataset.v)}});
 pbtn.addEventListener('click',pause);
 $('#abtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!M)return;if(M.online&&M.online.role==='guest'){NET.send({k:'act'});return}if(!M.paused||M.online)activate(M.P[0])});
