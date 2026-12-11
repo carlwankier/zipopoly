@@ -113,6 +113,7 @@ button.b small{font-weight:600;opacity:.75;font-size:13px}
 .cols ul{margin:0;padding-left:18px;color:#d6deea;font-size:15px}.cols li{margin:4px 0}
 .res{font:clamp(32px,9cqw,52px)/1.05 'Russo One',sans-serif}
 .sets{font:600 18px Rubik,sans-serif;color:var(--mute);margin-top:8px}
+.mst{width:100%;max-width:420px;border-collapse:collapse;font:600 14px Rubik,sans-serif;margin-top:12px}.mst td,.mst th{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.1)}.mst th{font:13px 'Russo One',sans-serif;text-transform:uppercase}.mst td:first-child{text-align:center;color:#5ea2ff;font-size:17px}.mst td:last-child{text-align:center;color:#ff6b6b;font-size:17px}.mst td.k{color:var(--mute);text-align:center;font-size:13px}.mst td b{color:var(--ball)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row button.b{flex:1 1 140px;justify-content:center}
 .load{font:600 15px Rubik,sans-serif;color:var(--mute)}
 .panel{touch-action:pan-y}
@@ -714,7 +715,7 @@ const laneX=p=>M.dbl?(p.lane?-1.5:1.5):0;
 function endPowers(){if(!M)return;for(const p of M.P)if(p.act2)try{deactivate(p)}catch(e){}}
 function newMatch(opp,ladder,demo,dbl){endPowers();$('#chk').hidden=true;$('#tbar').hidden=true;cfg.plays++;save();
   models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});
-  M={opp,ladder,demo,dbl:dbl||null,srvIdx:[0,0],tk:[null,null],score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],
+  M={opp,ladder,demo,dbl:dbl||null,srvIdx:[0,0],tk:[null,null],score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],st:{w:[{},{}],rl:0,best:0,perf:[0,0],spk:[0,0],wh:0},
     P:dbl?[mkP(0,ME.n,false,ME.sk,ME),mkP(0,dbl.mate.n,true,dbl.mate.sk,dbl.mate),mkP(1,dbl.opps[0].n,true,dbl.opps[0].sk,dbl.opps[0]),mkP(1,dbl.opps[1].n,true,dbl.opps[1].sk,dbl.opps[1])]
       :[mkP(0,ME.n,false,ME.sk,ME),mkP(1,opp.n,true,opp.sk,opp)],ball:{x:0,y:0,z:0,vx:0,vy:0,vz:0,last:-1,hits:0,still:0,held:1,sb:0,serving:0}};
   models=M.P.map(p=>model(p.team,p.name,p.prof));
@@ -730,7 +731,7 @@ function newMatch(opp,ladder,demo,dbl){endPowers();$('#chk').hidden=true;$('#tba
 function setupServe(){M.phase='serve';M.t=0;M.sid=(M.sid||0)+1;Object.assign(M.ball,{held:1,serving:0,sb:0,last:-1,hits:0,still:0,vx:0,vy:0,vz:0});
   for(const p of M.P){Object.assign(p,{vx:0,vz:0,vy:0,y:0,swing:0,cool:.3,popped:0,wait:0,react:0,x:0,fall:0,camp:0});
     p.z=p===srvP()?(p.team?GL[1]+1.4:GL[0]-1.4):homeZ(p);p.x=p===srvP()?0:laneX(p)}
-  M.tk=[null,null];
+  M.tk=[null,null];M.st.rl=0;
   M.chk=null;
   M.trail=[];paintHud();hintText();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
 function inSide(p,z){return p.team?z>=MID-NZ:z<=MID+NZ}
@@ -771,20 +772,20 @@ function contact(p,shot,q){const b=M.ball;q=clamp(q+.12*ST(p).con,0,1);gainPow(p
   else v=shotVel(b,p.team,shot);
   const hk={shot,q,v,b,act:null};if(p.cab&&p.cab.preHit)try{p.cab.preHit(actx(p),hk)}catch(e){console.warn('preHit',e)}q=hk.q;
   if(!shot.pop&&!hk.noMishit){if(q<.3){v.vy+=5+Math.random()*10;if(AB(p)==='sense')v.vy=Math.min(v.vy,Math.sqrt(Math.max(0,9.3-b.y)*64));v.vx+=(Math.random()-.5)*14;v.vz*=.75;fx('Mishit','#ffb36b')}
-    else if(q>.75){v.vx*=1.08;v.vz*=1.08;if(!p.ai)fx(shot.open?'Perfect · open lane!':Math.abs(shot.side)>1.3?'Perfect bank!':'Perfect!','#d8f03c')}
+    else if(q>.75){M.st.perf[p.team]++;v.vx*=1.08;v.vz*=1.08;if(!p.ai)fx(shot.open?'Perfect · open lane!':Math.abs(shot.side)>1.3?'Perfect bank!':'Perfect!','#d8f03c')}
     else if(!p.ai&&shot.open)fx('Open lane!','#7cff6b')}
   if(p.cab&&p.cab.postHit)try{p.cab.postHit(actx(p),hk)}catch(e){console.warn('postHit',e)}
   Object.assign(b,{vx:v.vx,vy:v.vy,vz:v.vz,y:Math.max(b.y,.25),still:0});
   p.swingVis=.3;p.popped=shot.pop?1:0;p.act=hk.act||(p.cab&&p.cab.hitAct?(shot.pop?p.cab.popAct||'pop':p.cab.hitAct):shot.pop?'pop':(b.y>5.5&&v.vy<0?'spike':'drive'));p.actT=0;p.hitY=b.y;sfx('hit',shot.pop?.2:shot.pow);if(!p.ai)buzz(12);
-  if(b.y>6&&v.vy<-3&&!shot.pop){fx('SPIKE!','#fff');M.shake=.35}
+  if(b.y>6&&v.vy<-3&&!shot.pop){M.st.spk[p.team]++;fx('SPIKE!','#fff');M.shake=.35}
   others(p,o=>o.react=o.ai?(.34-.24*o.sk)*(1-.3*ST(o).rct):.05);
   if(b.serving){if(p.team===M.server)return point(1-p.team,'serve');b.serving=0}
   if(M.dbl&&b.last===p.team&&b.lastP===p&&!b.serving){return point(1-p.team,'double')}
-  if(b.last===p.team)b.hits++;else{b.hits=1;b.last=p.team}
+  if(b.last===p.team)b.hits++;else{if(b.last>=0)M.st.rl++;b.hits=1;b.last=p.team}
   b.lastP=p;if(M.slow&&M.slow.forMate&&p!==M.P[0])M.slow=null;
   paintHud();hintText();
   if(b.hits>2)return point(1-p.team,'hits')}
-function whiff(p,msg){p.cool=.55;p.swing=0;p.act=(p.cab&&p.cab.hitAct)||'drive';p.actT=0;p.swingVis=.3;sfx('hit',.05);if(!p.ai){fx(msg||'Whiff!','#ff8a6b');buzz([20,30,20])}}
+function whiff(p,msg){if(!p.ai&&M&&M.st)M.st.wh++;p.cool=.55;p.swing=0;p.act=(p.cab&&p.cab.hitAct)||'drive';p.actT=0;p.swingVis=.3;sfx('hit',.05);if(!p.ai){fx(msg||'Whiff!','#ff8a6b');buzz([20,30,20])}}
 // chance the human whiffs an automatic touch: fast balls + lower tiers miss more, like the computer does
 function humanMiss(p){const b=M.ball,spd=Math.hypot(b.vx,b.vy*.5,b.vz),far=clamp(sweetD(p)-.6,0,1);
   return(clamp((spd-28)/45,0,1)*(1-p.sk)*.6+.05*(1-p.sk)+far*.25*(1-p.sk))*(1-.4*ST(p).con)*(p.confused?1.8:1)+(p.confused?.06:0)}
@@ -852,11 +853,12 @@ function chkTap(){if(M&&M.phase==='check'){M.chk.m=Math.min(1,M.chk.m+.07*(1+.15
 function endCheck(w){$('#chk').hidden=true;const lo=w===0?M.chk.o:M.P[0];lo.fallT=1.2;lo.fall=0;M.shake=.6;M.phase='rally';point(w,'check')}
 function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;
   const lo=1-team,W=TN(team),Lz=TN(lo),col=team?'#ff6b6b':'#5ea2ff',lp=M.ball.lastP;
-  const T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross'],double:['DOUBLE HIT',`${lp?lp.name:Lz} hit it twice in a row`]}[why];
+  let T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross'],double:['DOUBLE HIT',`${lp?lp.name:Lz} hit it twice in a row`]}[why];
+  const St=M.st,rl=St.rl+1;const ace=!St.rl&&team===M.server&&(why==='exit'||why==='dead'),k=ace?'ace':why;St.w[team][k]=(St.w[team][k]||0)+1;St.best=Math.max(St.best,rl);if(ace)T=['ACE!',`${W} served a winner`];
   M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;TP(lo).forEach(p=>gainPow(p,.12));
   TP(team).forEach(p=>{p.act='cheer';p.actT=0;if(p.cab&&p.cab.strut){p.strut=1.6;p.act='strut'}});TP(lo).forEach(p=>{if(!(p.fallT>0)){p.act=Math.random()<.5?'slump':'headhands';p.actT=0}});
   if(why==='ceil'){M.ceilFlash=.9;sfx('ceil');buzz([40,30,40])}else sfx('point');
-  let sub=T[1];const s=M.score;
+  let sub=T[1]+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud()}
 function afterPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return result()}
@@ -935,7 +937,7 @@ function hintText(){if(!M)return;const b=M.ball,me=M.P[0];let s='';
 function paintHud(){if(!M)return;$('#s0').textContent=M.score[0];$('#s1').textContent=M.score[1];
   for(const t of[0,1])$('#p'+t).innerHTML=[...Array(M.need)].map((_,i)=>`<i class="${i<M.sets[t]?'on':''}"></i>`).join('')+(M.server===t?'<span class="sv"> ● serve</span>':'');
   const b=M.ball,setN=M.sets[0]+M.sets[1]+1;
-  $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2':'&nbsp;'}</b>`}
+  $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2'+(M.st.rl>=2?` · rally ${M.st.rl+1}`:''):'&nbsp;'}</b>`}
 
 // ---------- render ----------
 const tmp=new THREE.Vector3();let camK=0;
@@ -1204,11 +1206,15 @@ function howScr(){show(`<div class="panel"><div class="row" style="justify-conte
    <li>After every hit, players run back toward their end to reset.</li>
    <li>Sets to 5, win by 2. Best of 3.</li>
    <li><b>Doubles:</b> each player hits once per possession (no double hits). The serve rotates between partners when your team wins it back.</li></ul></div></div></div>`)}
+function statTable(){const S=M.st,w=S.w,f=(t,...k)=>k.reduce((a,x)=>a+(w[t][x]||0),0),pts=t=>f(t,'ace','exit','ceil','dead','hits','serve','double','check');
+  const rows=[['Points won',pts(0),pts(1)],['Aces',f(0,'ace'),f(1,'ace')],['Out the end',f(0,'exit'),f(1,'exit')],['Dead balls',f(0,'dead'),f(1,'dead')],['Ceiling gifts',f(0,'ceil'),f(1,'ceil')],['Their faults',f(0,'hits','serve','double'),f(1,'hits','serve','double')],['Body checks',f(0,'check'),f(1,'check')],['Perfect shots',S.perf[0],S.perf[1]],['Spikes',S.spk[0],S.spk[1]]];
+  return`<table class="mst"><tr><th style="color:#5ea2ff">${esc(TN(0))}</th><th></th><th style="color:#ff6b6b">${esc(TN(1))}</th></tr>${rows.filter((r,i)=>!i||r[1]||r[2]).map(r=>`<tr><td>${r[1]}</td><td class="k">${r[0]}</td><td>${r[2]}</td></tr>`).join('')}<tr><td colspan="3" class="k">Longest rally: <b>${S.best} shot${S.best>1?'s':''}</b>${S.wh?` · Your whiffs: ${S.wh}`:''}</td></tr></table>`}
 function result(){const won=M.win===0,o=M.opp;hint.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;
   if(won&&M.ladder&&LADDER.indexOf(o)===lad()){cfg.ladder[ME.n]=lad()+1;save()}
   const nx=LADDER[lad()];
   show(`<div class="panel"><div><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?(M.dbl?'You two win!':'You win!'):esc(TN(1))+(M.dbl?' win':' wins')}</div>
    <div class="sets">${M.log.map(s=>s.join('–')).join(' · ')}</div>
+   ${statTable()}
    ${won&&M.ladder?`<p class="tag">${nx?`Ladder: ${lad()}/${LADDER.length}. Up next: ${esc(nx.n)} (${nx.t}).`:'You beat the whole ladder. Champion of the hallway.'}</p>`:''}</div>
    <div class="row">${won&&M.ladder&&nx?`<button class="b pri" data-a="ladder">Next: ${esc(nx.n)}</button>`:''}
    <button class="b ${won&&M.ladder&&nx?'':'pri'}" data-a="rematch">Rematch</button><button class="b" data-a="home">Menu</button></div></div>`)}

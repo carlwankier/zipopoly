@@ -36,8 +36,10 @@ build something else that night and add the question to "Open questions" below.
 - What does a "Sail" shot look like in real games? (high lob down the hallway? floor-skimming drive?)
 - In real games, how often does the ball get hit off the side walls on purpose, and is there a favorite trick shot?
 - Any trash talk lines, celebrations, or nicknames friends use that the game could show?
+- In real games, does a serve that's never touched by the other side count as an "ace"? Is there a name you use for it?
 
 ## Answers from Carl
 
 ## Nightly log
 - 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.
+- 2026-12-11: Match stats: live rally counter in the score bar, "N-shot rally" + ACE! call-outs, and an end-of-match stats table (points by type, aces, perfect shots, spikes, longest rally, your whiffs).
