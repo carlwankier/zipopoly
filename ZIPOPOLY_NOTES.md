@@ -48,5 +48,6 @@ build something else that night and add the question to "Open questions" below.
 
 ## Nightly log
 - 2026-12-11 (with Carl): Pro controls, shot types, AI tells, challenges + leaderboard, replays, career, Kade's player (Thundering Boom + gets better as the match goes on), hallway rebuilt from photos with the middle door nook.
+- 2026-12-11 (Carl approved all disputes): Nathan B→A, Kade C→B, Everett C→B, Carter NR→D. Ranks (and so in-game skill) unchanged.
 - 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.
 - 2026-12-11: Match stats: live rally counter in the score bar, "N-shot rally" + ACE! call-outs, and an end-of-match stats table (points by type, aces, perfect shots, spikes, longest rally, your whiffs).

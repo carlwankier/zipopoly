@@ -190,7 +190,7 @@ const $=s=>document.querySelector(s),ui=$('#ui'),pbtn=$('#pause'),hudEl=$('#hud'
 if(!window.THREE){ui.innerHTML='<p class="load">Couldn\'t load the 3D engine. Check your connection and reload.</p>';throw 0}
 // ---------- rules constants (Rulebook v2.0) ----------
 const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,NK0=MID-3,NK1=MID+3,ND=3,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
-const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'B'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
+const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'A'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'B'],['Coleson',13,'C'],['Everett',14,'B'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'D']]
   .map(([n,r,t])=>({n,r,t,sk:r?Math.max(.18,.97-(r-1)*.052):.5}));
 let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0,ctrl:'pro'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('zipopoly')||'{}'))}catch(e){}
