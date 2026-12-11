@@ -8,7 +8,10 @@ build something else that night and add the question to "Open questions" below.
 - The neutral ("dead") zone in the game is 10 ft (bigger than the rulebook's 4 ft), on purpose.
 - If both players are in the neutral zone at once, a tap battle (body check) decides the point.
 - Players stay back by the back of the hallway, pop forward, run up, hit, and come back.
-- First hit is an automatic pop; the player picks a side (Wall / Left / Middle / Right / Wall) and can hit in the air or after a bounce. No slow motion.
+- Controls: PRO is the default (Carl asked for more skill, Dec 11): left-thumb joystick to move (double-tap dash), right-thumb swipe to hit (direction = aim, sideways = bank, down/tap = pop, slow long = sail, fast on a high ball = spike), timing ring + yellow hit-spot circle. EASY mode (auto-run, auto-pop, 5-button pick-a-side) must stay available as an option.
+- Shot counters: spike beats deep defenders, sail beats campers, bank makes everyone turn. Harder shots have smaller timing windows.
+- Every computer player has a 'tell' (habit) shown as a Scouting line at match start.
+- Trick-shot challenges (6, 10 balls each) with an online leaderboard (Supabase zipo_scores via zipo_score_add / zipo_score_top), instant replays of big moments (toggle in menu), and a Career screen (XP, levels, titles, ball-trail unlocks, head-to-head).
 - Serves use the power meter and are fast; they take skill.
 - Your player can miss: whiffs on fast balls (more for lower tiers), swinging at air, timing-based mishits.
 - Hallway: 12-inch bricks, white for the bottom 2 ft, darker gray up to the ceiling, gray carpet, no doors.

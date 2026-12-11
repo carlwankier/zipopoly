@@ -74,6 +74,15 @@ html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;color:var(
 @media(min-width:700px){#pad{left:50%;right:auto;transform:translateX(-50%);width:620px}}
 #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 104px);text-align:center;font:600 15px Rubik,sans-serif;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .4s}
 #hint[hidden]{display:none}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(13,27,46,.35);pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(216,240,60,.85);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#joy[hidden],#swl[hidden],#rpb[hidden]{display:none}
+#rpb{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:rgba(13,27,46,.9);border-left:5px solid #ff4d4d;border-radius:10px;padding:6px 14px;font:700 14px Rubik,sans-serif;white-space:nowrap;pointer-events:none;text-align:center}
+#rpb b{font:18px 'Russo One',sans-serif;color:#ff6b6b;animation:pulse .5s infinite alternate}#rpb small{display:block;font-size:11px;color:var(--mute)}
+body.rp #cv{filter:saturate(.85) contrast(1.05)}
+#swl{position:fixed;transform:translate(-50%,-140%);font:800 15px Rubik,sans-serif;color:#0d1b2e;background:var(--ball);padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#ctlhelp{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;padding:0 18px;pointer-events:none;font:700 12px Rubik,sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 4px #000}
+#ctlhelp[hidden]{display:none}
 </style>
 <div id="hud" hidden>
   <div class="sc l"><b id="s0">0</b><div><span id="n0">Carl</span><div class="pips" id="p0"></div></div></div>
@@ -87,6 +96,10 @@ html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;color:var(
 <div id="tbar" hidden><i></i></div>
 <div id="smeter" hidden><div><b></b><i></i></div></div>
 <div id="pad" hidden></div>
+<div id="joy" hidden><i></i></div>
+<div id="swl" hidden></div>
+<div id="rpb" hidden><b>▶ REPLAY</b> <span></span><small>tap to skip</small></div>
+<div id="ctlhelp" hidden><span>◀ drag to move · double-tap = dash</span><span>swipe to hit ▶</span></div>
 <button id="abtn" hidden aria-label="Use special ability">⚡<span></span></button>
 <div id="chk" hidden><b>BODY CHECK!</b><span>Tap as fast as you can</span><div class="bar"><i id="chkbar"></i></div><em id="chkt">3.0s</em></div>
 
@@ -105,6 +118,10 @@ button.b:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 button.b.pri{background:var(--ball);color:var(--navy);font-weight:800}
 button.b small{font-weight:600;opacity:.75;font-size:13px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts button.b{flex:1 1 140px;font-size:14px;justify-content:center}
+.xpbar{height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}.xpbar i{display:block;height:100%;background:var(--ball)}
+.h2h{background:rgba(22,41,74,.7);border-radius:10px;padding:8px 10px;font:600 14px Rubik,sans-serif}.h2h b{color:var(--ink)}
+.lb{width:100%;border-collapse:collapse;font:600 15px Rubik,sans-serif}.lb td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.1)}.lb td:last-child{text-align:right;color:var(--ball)}.lb tr.me td{color:var(--ball)}
+.b[disabled]{opacity:.45}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .tier{display:inline-grid;place-items:center;min-width:30px;height:24px;border-radius:7px;font:13px 'Russo One',sans-serif;color:#0d1b2e;padding:0 5px}
 .tS{background:#ffd23f}.tA{background:#7ee081}.tB{background:#5ec8f8}.tC{background:#c3a6ff}.tD{background:#ff9f7a}.tNR{background:#b7c2d3}
@@ -155,12 +172,13 @@ if(!window.THREE){ui.innerHTML='<p class="load">Couldn\'t load the 3D engine. Ch
 const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
 const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'B'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
   .map(([n,r,t])=>({n,r,t,sk:r?Math.max(.18,.97-(r-1)*.052):.5}));
-let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0};
+let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0,ctrl:'pro'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('zipopoly')||'{}'))}catch(e){}
 if(typeof cfg.lad==='number'){cfg.ladder={Carl:cfg.lad};delete cfg.lad}
 let ME,LADDER;const rv=o=>o.r||99;
 function setMe(n){ME=ROSTER.find(o=>o.n===n)||ROSTER.find(o=>o.n==='Carl');cfg.me=ME.n;LADDER=ROSTER.filter(o=>o.r&&o!==ME).sort((a,b)=>b.r-a.r)}
 setMe(cfg.me);const lad=()=>cfg.ladder[ME.n]|0;
+const PRO=()=>cfg.ctrl!=='easy'||!!(M&&M.chal);
 const save=()=>{try{localStorage.setItem('zipopoly',JSON.stringify(cfg))}catch(e){}};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,rn=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -232,6 +250,14 @@ function shotVel(b,team,shot,pl){pl=pl||(M&&M.P.find(q=>q.team===team));const di
   const D=clamp(16+22*shot.pow,12,40)*(Math.abs(shot.side)>1.3?.7:1),t=D/vh;let vy=(16*t*t-b.y)/t;
   if(vy>0&&b.y+vy*vy/64>8.4)vy=Math.sqrt(Math.max(0,(8.4-b.y))*64);
   return{vx:dx/n*vh,vy,vz:dz/n*vh}}
+
+// sail = high lob over a camper that lands deep; spike = steep and fast off a high ball
+function proVel(b,p,shot){
+  if(shot.kind==='sail'){const h=8.9,vy=Math.sqrt(Math.max(1,h-b.y)*2*G),T=vy/G+Math.sqrt(2*h/G),tz=p.team?5:L-5,tx=clamp(shot.side||0,-1,1)*(HW-1);
+    return{vx:(tx-b.x)/T,vy,vz:(tz-b.z)/T*(.8+.35*(shot.pow||.7))}}
+  if(shot.spike){const v=shotVel(b,p.team,{side:shot.side||0,pow:1},p),h=Math.hypot(v.vx,v.vz),k=1.1,D=7+5*(shot.pow||1),t=D/(h*k);
+    return{vx:v.vx*k,vy:Math.min((G/2*t*t-b.y)/t,-4),vz:v.vz*k}}
+  return shotVel(b,p.team,shot,p)}
 
 // ---------- 3D scene (lit like a real school hallway: overhead light banks, soft shadows, glossy floor) ----------
 const cv=$('#cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
@@ -452,6 +478,7 @@ const trail=[...Array(6)].map((_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeo
 const ring=new THREE.Mesh(new THREE.RingGeometry(.85,1,40),new THREE.MeshBasicMaterial({color:0x7cff6b,transparent:true,opacity:.9,depthTest:false,side:THREE.DoubleSide}));scene.add(ring);ring.renderOrder=5;
 const TGT=7.6,PICK=1.6,TS=.3,target=new THREE.Mesh(new THREE.RingGeometry(.62,.8,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthTest:false,side:THREE.DoubleSide}));scene.add(target);target.renderOrder=4;
 const laneM=new THREE.Mesh(new THREE.PlaneGeometry(HW,22),new THREE.MeshBasicMaterial({color:0x7cff6b,transparent:true,opacity:.28,depthWrite:false}));laneM.rotation.x=-Math.PI/2;scene.add(laneM);
+const spotM=new THREE.Mesh(new THREE.RingGeometry(.42,.6,36),new THREE.MeshBasicMaterial({color:0xd8f03c,transparent:true,opacity:.85,depthWrite:false}));spotM.rotation.x=-Math.PI/2;spotM.visible=false;scene.add(spotM);
 const aimLine=new THREE.Mesh(new THREE.PlaneGeometry(.18,1),new THREE.MeshBasicMaterial({color:0xd8f03c,transparent:true,opacity:.7,depthWrite:false}));aimLine.rotation.x=-Math.PI/2;scene.add(aimLine);
 let models=[],nearWallLockers=null;
 // ---- props, light fixtures, dust ----
@@ -713,9 +740,9 @@ const TP=t=>M.P.filter(p=>p.team===t),TN=t=>TP(t).map(p=>p.name).join(' & '),OPP
 const srvP=()=>{const t=TP(M.server);return t[(M.srvIdx[M.server]||0)%t.length]};
 const laneX=p=>M.dbl?(p.lane?-1.5:1.5):0;
 function endPowers(){if(!M)return;for(const p of M.P)if(p.act2)try{deactivate(p)}catch(e){}}
-function newMatch(opp,ladder,demo,dbl){endPowers();$('#chk').hidden=true;$('#tbar').hidden=true;cfg.plays++;save();
+function newMatch(opp,ladder,demo,dbl,chal){endPowers();$('#chk').hidden=true;$('#tbar').hidden=true;$('#rpb').hidden=true;document.body.classList.remove('rp');cfg.plays++;save();
   models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});
-  M={opp,ladder,demo,dbl:dbl||null,srvIdx:[0,0],tk:[null,null],score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],st:{w:[{},{}],rl:0,best:0,perf:[0,0],spk:[0,0],wh:0},
+  M={opp,ladder,demo,chal:chal?{id:chal,def:CHAL.find(c=>c.id===chal),n:0,made:0,max:10,cur:null}:null,dbl:dbl||null,srvIdx:[0,0],tk:[null,null],score:[0,0],sets:[0,0],log:[],need:cfg.sets===3?2:1,server:0,phase:'serve',t:0,win:null,setWon:null,paused:false,clock:0,ceilFlash:0,trail:[],st:{w:[{},{}],rl:0,best:0,perf:[0,0],spk:[0,0],wh:0},
     P:dbl?[mkP(0,ME.n,false,ME.sk,ME),mkP(0,dbl.mate.n,true,dbl.mate.sk,dbl.mate),mkP(1,dbl.opps[0].n,true,dbl.opps[0].sk,dbl.opps[0]),mkP(1,dbl.opps[1].n,true,dbl.opps[1].sk,dbl.opps[1])]
       :[mkP(0,ME.n,false,ME.sk,ME),mkP(1,opp.n,true,opp.sk,opp)],ball:{x:0,y:0,z:0,vx:0,vy:0,vz:0,last:-1,hits:0,still:0,held:1,sb:0,serving:0}};
   models=M.P.map(p=>model(p.team,p.name,p.prof));
@@ -724,14 +751,14 @@ function newMatch(opp,ladder,demo,dbl){endPowers();$('#chk').hidden=true;$('#tba
   [0,1].forEach(t=>TP(t).forEach((p,i)=>p.lane=i));
   const avg=t=>TP(t).reduce((a,p)=>a+rv(ROSTER.find(o=>o.n===p.name)||{r:0}),0)/TP(t).length,meLower=avg(0)>avg(1);M.server=meLower?0:1;
   $('#n1').textContent=TN(1);
-  $('#n0').textContent=TN(0);setupServe();paintAbtn();toast(`${TN(0)} vs ${TN(1)}`,`${meLower?TN(0):TN(1)} ${M.dbl?'are':'is'} lower ranked and ${M.dbl?'choose':'chooses'} to serve`,'#d8f03c',2.6);
-  hide();hudEl.hidden=false;padEl.hidden=false;padKey='';paintHud();
+  $('#n0').textContent=TN(0);M.scout=OPP(M.P[0]).map(o=>(o.tell=tellOf(o.name)).text).join('. ');setupServe();{const mm=M;setTimeout(()=>{if(M===mm)hintText()},3500)}if(M.chal){M.scout='';$('#toast').classList.remove('on');toast(M.chal.def.n,M.chal.def.d,'#d8f03c',2.8);M.phase='point';M.t=-1.2;M.chal.wait=1}paintAbtn();toast(`${TN(0)} vs ${TN(1)}`,`${meLower?TN(0):TN(1)} ${M.dbl?'are':'is'} lower ranked and ${M.dbl?'choose':'chooses'} to serve`,'#d8f03c',2.6);
+  hide();hudEl.hidden=false;padEl.hidden=PRO();$('#ctlhelp').hidden=!PRO()||cfg.plays>8;IN.joy=IN.sw=null;IN.jx=IN.jy=0;joyEl.hidden=true;M.camDir=1;padKey='';paintHud();
   hint.hidden=false;hint.style.opacity=1;hintText();
 }
 function setupServe(){M.phase='serve';M.t=0;M.sid=(M.sid||0)+1;Object.assign(M.ball,{held:1,serving:0,sb:0,last:-1,hits:0,still:0,vx:0,vy:0,vz:0});
   for(const p of M.P){Object.assign(p,{vx:0,vz:0,vy:0,y:0,swing:0,cool:.3,popped:0,wait:0,react:0,x:0,fall:0,camp:0});
     p.z=p===srvP()?(p.team?GL[1]+1.4:GL[0]-1.4):homeZ(p);p.x=p===srvP()?0:laneX(p)}
-  M.tk=[null,null];M.st.rl=0;
+  M.tk=[null,null];M.st.rl=0;M.rec=[];
   M.chk=null;
   M.trail=[];paintHud();hintText();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
 function inSide(p,z){return p.team?z>=MID-NZ:z<=MID+NZ}
@@ -759,7 +786,7 @@ function serve(p,side,m){const SZ=szFor(p),b=M.ball,x0=p.x,y0=2.6,z0=p.z+p.dir*.
   const vx=(side*(HW-1)-x0)/26*v*.45;
   Object.assign(b,{held:0,x:x0,y:y0,z:z0,vx,vy:Math.sin(a)*v,vz:Math.cos(a)*v*p.dir,serving:1,sb:0,last:p.team,hits:1,still:0,lastP:p});
   M.phase='rally';p.swingVis=.3;p.act=(p.cab&&p.cab.serveAct)||'serve';p.actT=0;if(p.cab&&p.cab.onServe)try{p.cab.onServe(actx(p))}catch(e){console.warn('onServe',e)}sfx('hit',Math.min(1,v/70));if(v>60){M.shake=.25;buzz(15)}others(p,o=>o.react=o.ai?(.34-.24*o.sk)*(1-.3*ST(o).rct):.02);paintHud();hintText()}
-function contact(p,shot,q){const b=M.ball;q=clamp(q+.12*ST(p).con,0,1);gainPow(p,shot.pop?.06:q>.75?.22:.1);
+function contact(p,shot,q){const b=M.ball;if(shot.pro&&shot.hard&&b.y>5&&!shot.pop)shot={...shot,spike:1};q=clamp(q+.12*ST(p).con,0,1);gainPow(p,shot.pop?.06:q>.75?.22:.1);
   if(shot.slow&&b.last===p.team)shot={side:0,pow:.7};// already used a hit: a tap becomes a drive
   let v;
   const mate=M.dbl?MATE(p):null;
@@ -767,18 +794,23 @@ function contact(p,shot,q){const b=M.ball;q=clamp(q+.12*ST(p).con,0,1);gainPow(p
     const tx=mate?mate.x:clamp(b.x*.5,-1.5,1.5),tz=mate?clamp(mate.z+mate.dir*1.2,p.team?MID+NZ+1:.5,p.team?L-.5:MID-NZ-1):p.team?Math.max(MID+NZ+1.5,p.z-6.5):Math.min(MID-NZ-1.5,p.z+6.5),
       vy=Math.sqrt(Math.max(1,9-b.y)*64),T=vy/G+Math.sqrt(2*(9-TGT)/G);
     v={vx:(tx-b.x)/T,vy,vz:(tz-b.z)/T};
-    if(!p.ai)M.slow={t:0,b:0,forMate:mate};else if(mate&&!mate.ai)M.slow={t:0,b:0};shot={pop:1}}
+    if(!p.ai)M.slow={t:0,b:0,forMate:mate};else if(mate&&!mate.ai&&!PRO())M.slow={t:0,b:0};shot={pop:1}}
   else if(shot.drop){v={...shot.v};fx('Drop shot!','#fff')}
-  else v=shotVel(b,p.team,shot);
+  else v=proVel(b,p,shot);
   const hk={shot,q,v,b,act:null};if(p.cab&&p.cab.preHit)try{p.cab.preHit(actx(p),hk)}catch(e){console.warn('preHit',e)}q=hk.q;
   if(!shot.pop&&!hk.noMishit){if(q<.3){v.vy+=5+Math.random()*10;if(AB(p)==='sense')v.vy=Math.min(v.vy,Math.sqrt(Math.max(0,9.3-b.y)*64));v.vx+=(Math.random()-.5)*14;v.vz*=.75;fx('Mishit','#ffb36b')}
     else if(q>.75){M.st.perf[p.team]++;v.vx*=1.08;v.vz*=1.08;if(!p.ai)fx(shot.open?'Perfect · open lane!':Math.abs(shot.side)>1.3?'Perfect bank!':'Perfect!','#d8f03c')}
     else if(!p.ai&&shot.open)fx('Open lane!','#7cff6b')}
   if(p.cab&&p.cab.postHit)try{p.cab.postHit(actx(p),hk)}catch(e){console.warn('postHit',e)}
+  if(M.chal&&!p.ai&&M.chal.cur){const c=M.chal.cur;c.touched=1;c.mph=Math.hypot(v.vx,v.vy,v.vz)*.6818;c.spike=!!shot.spike;c.walls=new Set();c.fb=0;c.maxY=b.y;if(!shot.pop)fx(c.mph.toFixed(0)+' mph','#fff')}
   Object.assign(b,{vx:v.vx,vy:v.vy,vz:v.vz,y:Math.max(b.y,.25),still:0});
   p.swingVis=.3;p.popped=shot.pop?1:0;p.act=hk.act||(p.cab&&p.cab.hitAct?(shot.pop?p.cab.popAct||'pop':p.cab.hitAct):shot.pop?'pop':(b.y>5.5&&v.vy<0?'spike':'drive'));p.actT=0;p.hitY=b.y;sfx('hit',shot.pop?.2:shot.pow);if(!p.ai)buzz(12);
   if(b.y>6&&v.vy<-3&&!shot.pop){M.st.spk[p.team]++;fx('SPIKE!','#fff');M.shake=.35}
   others(p,o=>o.react=o.ai?(.34-.24*o.sk)*(1-.3*ST(o).rct):.05);
+  {const kind=shot.spike?'spike':shot.kind==='sail'?'sail':!shot.pop&&Math.abs(shot.side||0)>1.3?'bank':'';p.lastKind=kind||(shot.pop?'pop':'drive');
+   // counters: a spike beats someone playing deep, a sail beats a camper, a bank makes everyone turn
+   if(kind)others(p,o=>{if(!o.ai)return;const deep=Math.abs(o.z-(o.team?L:0))<17,mid=Math.abs(o.z-MID)<NZ+5;o.react+=kind==='spike'&&deep?.13:kind==='sail'&&mid?.22:kind==='bank'?.06:0});
+   if(kind==='sail'&&!p.ai)fx('Sail!','#9fd8ff')}
   if(b.serving){if(p.team===M.server)return point(1-p.team,'serve');b.serving=0}
   if(M.dbl&&b.last===p.team&&b.lastP===p&&!b.serving){return point(1-p.team,'double')}
   if(b.last===p.team)b.hits++;else{if(b.last>=0)M.st.rl++;b.hits=1;b.last=p.team}
@@ -801,9 +833,14 @@ function spikeTap(aim,late){if(!late&&M.P[0].cool>0)return;// still recovering f
   else contact(p,{side:0,pow:.6},.1)}
 function swingStep(p,dt){if(p.swing<=0)return;p.swing-=dt;const b=M.ball;
   if(!b.held&&M.phase==='rally'&&inReach(p)){const d=sweetD(p);
-    if(d<p.bestD-.002)p.bestD=d;else{p.swing=0;return contact(p,p.shot,1-d*.9)}}
-  if(p.swing<=0){if(!b.held&&M.phase==='rally'&&inReach(p))return contact(p,p.shot,1-sweetD(p)*.9);
-    p.cool=.15;if(!p.ai){sfx('whiff');fx('Too early','#9fb0c8')}}}
+    const dd=p.shot&&p.shot.pro?sweetP(p):d;if(dd<p.bestD-.002)p.bestD=dd;else{p.swing=0;return contact(p,p.shot,qOf(p,dd))}}
+  if(p.swing<=0){if(!b.held&&M.phase==='rally'&&inReach(p))return contact(p,p.shot,qOf(p,p.shot&&p.shot.pro?sweetP(p):sweetD(p)));
+    if(p.shot&&p.shot.pro){whiff(p,M.ball.last===p.team&&!(M.ball.hits===1&&p.popped)?'Not your ball':'Swing and miss');p.cool=.35}
+    else{p.cool=.15;if(!p.ai){sfx('whiff');fx('Too early','#9fb0c8')}}}}
+// how clean a skill swing is: harder shots have a smaller sweet spot, and higher tiers get a little more room
+function qOf(p,d){const s=p.shot;if(!(s&&s.pro))return 1-d*.9;const b=M.ball;
+  const df=s.pop?.7:s.kind==='sail'?1.15:(s.hard&&b.y>5)?1.45:Math.abs(s.side||0)>1.3?1.3:.95+.35*(s.pow||.6);
+  return clamp(1-d*df*(1.3-.35*p.sk)*(p.confused?1.4:1),0,1)}
 function intercept(p){const b=p.track&&p.track.live?p.track:M.ball;if(b.held)return null;const r=sim(b,2.4),sp=moveSp(p);
   let best=null,bs=1e9;const hz=homeZ(p);
   for(const pt of r.pts){if(!inSide(p,pt.z))continue;const top=7.4+(p.y<.05?3.2:0);if(pt.y>top)continue;
@@ -811,11 +848,19 @@ function intercept(p){const b=p.track&&p.track.live?p.track:M.ball;if(b.held)ret
     // prefer meeting it back near your base at a comfortable height, rather than charging the middle
     const sc=Math.abs(pt.z-hz)*.6+Math.abs(pt.y-3.8)*.8+(pt.y<.6?2:0)+pt.t*.5;if(sc<bs){bs=sc;best=pt}}
   return best}
-function aiShot(p){const b=M.ball,os=OPP(p),first=b.last!==p.team,spd=Math.hypot(b.vx,b.vy,b.vz);
+// every computer player has a habit you can learn and beat
+const TELLS={bank:'loves banking it off the walls',spike:'spikes anything above his head',sail:'lobs it over you when you creep up',drop:'dinks drop shots, then charges the middle',camp:'likes to camp the neutral zone',flat:'hits it flat and hard down the middle'};
+function tellOf(name){const ro=ROSTER.find(o=>o.n===name),st=statsFor(ro&&ro.prof),h=[...name].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+  const style=st.wal>.3?'bank':(st.pow>.4||st.jmp>.4)?'spike':st.acc>.4?'sail':st.chk>.4?'camp':['bank','spike','sail','drop','camp','flat'][h%6],side=[-1,0,1][(h>>4)%3];
+  return{style,side,text:`${name} ${TELLS[style]}${side?`, and favors the ${side>0?'left':'right'} side`:''}`}}
+function aiShot(p){const b=M.ball,os=OPP(p),first=b.last!==p.team,spd=Math.hypot(b.vx,b.vy,b.vz),tl=p.tell||(p.tell=tellOf(p.name)),rnd=Math.random();
   p.camp=0;
+  const camper=os.some(o=>!o.ai&&Math.abs(o.z-MID)<NZ+6);
+  if(!first||!(M.dbl)){if(b.y>5.2&&rnd<(tl.style==='spike'?.55:.12*p.sk))return{side:tl.side?tl.side*(.5+Math.random()*.5):rn()*.5,pow:1,spike:1};
+    if(b.y<6&&(camper&&rnd<.25+.35*p.sk+(tl.style==='sail'?.2:0)||tl.style==='sail'&&rnd<.18))return{side:rn()*.5,pow:.8,kind:'sail'}}
   if(first&&p.cab&&p.cab.noPop){}else if(M.dbl&&first){const mt=MATE(p);if(mt&&(!mt.ai||Math.random()<.6)&&b.y<6)return{pop:1}}
   if(first&&!(p.cab&&p.cab.noPop)&&p.sk>.5&&b.y<4.2&&spd<45&&Math.random()<p.sk*.35)return{pop:1};
-  if(Math.random()<.035+.035*p.sk){let best=null,bd=9;// drop shot that dies in the middle, then charge it
+  if(Math.random()<(.035+.035*p.sk)*(tl.style==='drop'?3:1)){let best=null,bd=9;// drop shot that dies in the middle, then charge it
     for(let vz=5;vz<=26;vz+=1.5){const v={vx:-b.x*.3,vy:9,vz:vz*p.dir},r=sim({x:b.x,y:Math.max(b.y,.25),z:b.z,...v},5),lp=r.pts[r.pts.length-1];
       if(r.ceil||!r.dead||!lp)continue;const e=Math.abs(lp.z-(MID-p.dir*1.5));if(e<bd&&Math.abs(lp.z-MID)<NZ){bd=e;best=v}}
     if(best){p.camp=1;return{drop:1,v:best}}}
@@ -823,12 +868,31 @@ function aiShot(p){const b=M.ball,os=OPP(p),first=b.last!==p.team,spd=Math.hypot
   for(const side of[-2,-1,-.5,0,.5,1,2])for(const pow of[.45,.65,.85,1]){
     const v=shotVel(b,p.team,{side,pow},p),r=sim({x:b.x,y:Math.max(b.y,.25),z:b.z,...v},3);
     if(r.ceil||r.exit===-p.dir)continue;
-    let sc=pow+(r.exit===p.dir?1.2:0)-(r.dead?.8:0)+Math.random()*(1.4-p.sk);
+    let sc=pow+(r.exit===p.dir?1.2:0)-(r.dead?.8:0)+Math.random()*(1.4-p.sk)+(tl.style==='bank'&&Math.abs(side)>1.3?.6:0)+(tl.side&&Math.sign(side)===tl.side?.35:0)+(tl.style==='flat'&&side===0?.4:0);
     let gap=9;for(const o of os){const pass=r.pts.find(q=>p.dir>0?q.z>=o.z:q.z<=o.z);if(pass){gap=Math.min(gap,Math.abs(pass.x-o.x));if(pass.y<1)sc+=.4/os.length}}if(gap<9)sc+=Math.min(1,gap/4)*.9;
     if(sc>bs){bs=sc;best={side,pow}}}
   if(!best)best={side:0,pow:.6};
+  if(tl.style==='camp'&&Math.random()<.5)p.camp=1;
   const e=(1-p.sk)*(1-.4*ST(p).acc)*(p.confused?3:1)+(p.confused?.3:0);return{side:Math.abs(best.side)>1.3?best.side:clamp(best.side+rn()*e*.5,-1.2,1.2),pow:clamp(best.pow*(1+rn()*e*.15),.2,1)}}
+// Pro controls: you steer your own player with the left thumb; let go and you drift back to your spot once the ball is heading away
+const IN={joy:null,jx:0,jy:0,kx:0,ky:0,sw:null,lastJoy:0,keys:{}};
+function proMove(p){let jx=IN.jx+IN.kx,jy=IN.jy+IN.ky;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
+  const sp=moveSp(p)*(p.dash>0?1.75:1),cd=M.camDir||1;// screen up = the way the camera faces; screen right = -x when facing +z
+  if(m>.12)return[-jx*sp*cd,-jy*sp*cd];
+  const b=M.ball;if(M.phase==='rally'&&(b.held||b.last===p.team)&&!(b.hits===1&&p.popped)&&!(M.dbl&&M.tk[p.team]===p&&b.last===p.team&&b.lastP!==p)){
+    const tx=M.dbl?laneX(p):clamp(b.x*.4,-1.8,1.8),tz=homeZ(p),dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.3)return[0,0];const s2=Math.min(moveSp(p)*.5,d*4);return[dx/d*s2,dz/d*s2]}
+  return[0,0]}
+// the first point on your side, at a comfortable height, that you can actually run to in time (falls back to the first hittable point)
+function hitSpot(p){const r=sim(M.ball,2.4),sp=moveSp(p);let first=null,best=null,bs=1e9;
+  for(const q of r.pts){if(!inSide(p,q.z)||q.y>6.4||q.t<.05)continue;first=first||q;if(Math.hypot(q.x-p.x,q.z-p.dir*.8-p.z)-1>sp*q.t)continue;
+    const sc=Math.abs(q.y-3.4)*.8+(q.y<.6?1.5:0)+q.t*.6;if(sc<bs){bs=sc;best=q}}
+  return best||first}
+// sweet-spot distance for skill swings: you can bend down for low balls, so below the waist counts less than above the head
+function sweetP(p){const b=M.ball,dy=b.y-(p.y+3.6);return Math.hypot((b.x-p.x)/2.6,(b.z-(p.z+p.dir*.8))/2.6,dy<0?dy/6:dy/4)}
+function dash(p){if(!M||M.phase!=='rally'&&M.phase!=='serve'||p.dashCd>0)return;p.dash=.22;p.dashCd=1.1;sfx('whiff',.3);buzz(10)}
 function brain(p,dt){const b=M.ball;
+  if(M.chal&&p.team===1)return[0,0];
+  if(!p.ai&&PRO()&&!(M.phase==='serve'&&p===srvP()))return proMove(p);
   if(M.slow&&!p.ai&&M.phase==='rally'&&!M.slow.forMate){if(M.slow.t<.22)return[0,0];// beat to watch the pop, then run it down
     const tx=b.x,tz=b.z-p.dir*.8,dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.12)return[0,0];const s=Math.min(moveSp(p),d*7);return[dx/d*s,dz/d*s]}let tx=clamp(b.x*(p.ai?.5:.4),-1.8,1.8),tz=p.camp?MID-p.dir*NZ*.5:homeZ(p);
   if(M.dbl)tx=laneX(p)*.8+clamp(b.x*.2,-.8,.8);
@@ -851,23 +915,69 @@ function startCheck(o){M.phase='check';M.chk={t:0,m:.5,dur:3,o};M.chkO=o;drag=nu
 function paintChk(){const c=M.chk;$('#chkbar').style.width=(c.m*100).toFixed(1)+'%';$('#chkt').textContent=Math.max(0,c.dur-c.t).toFixed(1)+'s'}
 function chkTap(){if(M&&M.phase==='check'){M.chk.m=Math.min(1,M.chk.m+.07*(1+.15*ST(M.P[0]).chk)*(AB(M.P[0])==='jugg'?1.6:1));sfx('hit',.3);buzz(8)}}
 function endCheck(w){$('#chk').hidden=true;const lo=w===0?M.chk.o:M.P[0];lo.fallT=1.2;lo.fall=0;M.shake=.6;M.phase='rally';point(w,'check')}
-function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;
+function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.chal)return chalPoint(team,why);
   const lo=1-team,W=TN(team),Lz=TN(lo),col=team?'#ff6b6b':'#5ea2ff',lp=M.ball.lastP;
   let T={check:['BODY CHECK!',`${W} knocks ${Lz} down`],exit:[`${W} scores!`,`Out ${Lz}'s end`],ceil:['CEILING!',`${Lz} touched the ceiling`],dead:['DEAD BALL',`It stopped. Last touch: ${Lz}`],hits:['3 HITS',`${Lz} used too many hits`],serve:['ILLEGAL SERVE','Must bounce once, then cross'],double:['DOUBLE HIT',`${lp?lp.name:Lz} hit it twice in a row`]}[why];
   const St=M.st,rl=St.rl+1;const ace=!St.rl&&team===M.server&&(why==='exit'||why==='dead'),k=ace?'ace':why;St.w[team][k]=(St.w[team][k]||0)+1;St.best=Math.max(St.best,rl);if(ace)T=['ACE!',`${W} served a winner`];
+  {const kd=lp&&lp.lastKind,big=why==='check'?'Body check':ace?'Ace':rl>=9?rl+'-shot rally':why==='exit'&&lp&&lp.team===team?(kd==='spike'?'Spike winner':kd==='sail'?'Sail winner':kd==='bank'?'Bank-shot winner':lp.act2?'Power play':''):'';
+   M.rpWhy=big&&cfg.rp!==false&&!M.chal&&!M.online&&(M.pn||0)-(M.rpAt??-9)>=2?(lp&&lp.team===team?lp.name+': ':'')+big:null;if(M.rpWhy)M.rpAt=M.pn||0;M.pn=(M.pn||0)+1}
   M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;TP(lo).forEach(p=>gainPow(p,.12));
   TP(team).forEach(p=>{p.act='cheer';p.actT=0;if(p.cab&&p.cab.strut){p.strut=1.6;p.act='strut'}});TP(lo).forEach(p=>{if(!(p.fallT>0)){p.act=Math.random()<.5?'slump':'headhands';p.actT=0}});
   if(why==='ceil'){M.ceilFlash=.9;sfx('ceil');buzz([40,30,40])}else sfx('point');
   let sub=T[1]+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud()}
-function afterPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return result()}
+function afterPoint(){if(M.chal){M.chal.wait=0;return M.chal.n>=M.chal.max?chalDone():chalFeed()}if(M.rpWhy&&startReplay())return;finishPoint()}
+function finishPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return result()}
   if(M.setWon!=null){M.score=[0,0];M.setWon=null}if(M.lastWin!==M.server&&M.dbl)M.srvIdx[M.lastWin]++;M.server=M.lastWin;setupServe()}
+// ---- trick-shot challenges: the ball is fed to you, 10 tries, make the shot ----
+const CHAL=[
+  {id:'corner',n:'Corner Pocket',d:'Send it out the far end within a foot of either wall.',chk:c=>Math.abs(c.ex)>HW-1.3,why:c=>`Missed the corner by ${(Math.abs(c.ex)-(HW-1.3)<0?(HW-1.3-Math.abs(c.ex)).toFixed(1):'0')} ft`},
+  {id:'double',n:'Double Banker',d:'Bank it off BOTH side walls, then out the far end.',chk:c=>c.walls.size===2,why:c=>c.walls.size?'Only one wall':'No walls'},
+  {id:'camper',n:'Over the Camper',d:'A camper sits in the neutral zone. Sail it over his head and out the end.',camp:1,chk:c=>c.over,why:c=>'He could reach that one. Go higher (slow swipe = sail)'},
+  {id:'speed',n:'Speed Demon',d:'Rip it out the far end at 47+ mph. Fast swipe, full power, perfect timing.',chk:c=>c.mph>=47,why:c=>`Only ${c.mph.toFixed(0)} mph`},
+  {id:'spikezone',n:'Spike Zone',d:'Spike it so the first bounce lands in the neutral zone, then out the end. Move up and get under it.',feedZ:23,chk:c=>c.spike&&c.fb&&Math.abs(c.fb-MID)<=NZ,why:c=>!c.spike?'That wasn\'t a spike (fast swipe on a high ball)':'First bounce wasn\'t in the neutral zone'},
+  {id:'laser',n:'Laser Line',d:'Out the far end without the ball ever going above 4 ft after your hit.',chk:c=>c.maxY<=4,why:c=>`It got up to ${c.maxY.toFixed(1)} ft`}];
+const chalBest=id=>(cfg.best||{})[id]||0;
+function chalFeed(){const c=M.chal,b=M.ball,me=M.P[0],du=M.P[1],fz=c.def.feedZ||12;M.phase='rally';M.t=0;M.slow=null;
+  Object.assign(me,{x:0,z:homeZ(me),vx:0,vz:0,vy:0,y:0,swing:0,cool:.1,popped:0});Object.assign(du,{x:c.def.camp?0:0,z:c.def.camp?MID+NZ-1:L-6,vx:0,vz:0,swing:0});
+  const T=.7+Math.random()*.15,x0=(Math.random()*2-1)*1.6,z0=fz+16;Object.assign(b,{held:0,serving:0,x:x0,y:2.4,z:z0,vx:(rn()*.8-x0)/T*.5,vy:12,vz:-(z0-fz)/T,last:1,hits:1,lastP:du,still:0,sb:0});
+  c.cur={walls:new Set(),ex:0,mph:0,spike:0,fb:0,maxY:0,over:0,touched:0,t:0,pz:b.z};M.trail=[];paintHud();hintText()}
+function chalTrack(ev){const c=M.chal.cur,b=M.ball;if(!c)return;c.t+=1/120;
+  if(c.touched){c.maxY=Math.max(c.maxY,b.y);if(ev===3)c.walls.add(Math.sign(b.x));if(ev===1&&!c.fb)c.fb=b.z;const dz=MID+NZ-1;if(c.pz<dz&&b.z>=dz)c.over=b.y>7.2}
+  c.pz=b.z;if(c.t>7)point(1,'dead')}
+function chalPoint(team,why){const c=M.chal,cur=c.cur,b=M.ball;if(!cur)return;
+  let ok=false,msg='';if(why==='exit'&&team===0&&cur.touched){cur.ex=b.x;ok=c.def.chk(cur);msg=ok?`${cur.mph.toFixed(0)} mph`:c.def.why(cur)}
+  else msg=why==='ceil'?'Ceiling!':why==='hits'?'Too many hits':!cur.touched?'You never touched it':why==='exit'?'Out your own end':'It died before the end';
+  c.n++;if(ok)c.made++;c.cur=null;M.phase='point';M.t=0;sfx(ok?'point':'whiff');if(ok)buzz(25);
+  toast(ok?'✓ MADE IT':'✗ Miss',msg,ok?'#7cff6b':'#ff8a6b',1.4);paintHud()}
+function chalDone(){const c=M.chal,id=c.id,sc=c.made;cfg.best=cfg.best||{};const nb=sc>(cfg.best[id]||0);if(nb)cfg.best[id]=sc;save();
+  M.phase='over';hint.hidden=true;hudEl.hidden=true;$('#toast').classList.remove('on');$('#ctlhelp').hidden=true;joyEl.hidden=true;$('#abtn').hidden=true;spotM.visible=false;
+  rpc('zipo_score_add',{p_name:ME.n,p_chal:id,p_score:sc}).catch(()=>{}).finally(()=>chalBoard(id,sc,nb))}
+async function chalBoard(id,sc,nb){const def=CHAL.find(x=>x.id===id);let rows=null;try{rows=await rpc('zipo_score_top',{p_chal:id})}catch(e){}
+  show(`<div class="panel" style="max-width:440px"><h2>${esc(def.n)}</h2>${sc!=null?`<div class="res" style="color:${sc>=7?'#d8f03c':'#fff'}">${sc} / 10</div>${nb?'<p class="tag" style="color:#7cff6b">New personal best!</p>':`<p class="tag">Your best: ${chalBest(id)}/10</p>`}`:''}
+   <h3 style="margin:6px 0 0">Leaderboard</h3>${rows?rows.length?`<table class="lb">${rows.map((r,i)=>`<tr class="${r.name===ME.n?'me':''}"><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.score}/10</td></tr>`).join('')}</table>`:'<p class="tag">No scores yet. Be the first.</p>':'<p class="tag">Couldn\'t load the leaderboard.</p>'}
+   <div class="row"><button class="b pri" data-a="chalgo" data-v="${id}">${sc!=null?'Try again':'Play'}</button><button class="b" data-a="chals">All challenges</button><button class="b" data-a="home">Menu</button></div></div>`)}
+function chalScr(){show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Trick-shot challenges</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
+  <p class="tag" style="max-width:none;margin:0">The ball gets fed to you. 10 tries. You get your normal 2 hits: pop it to yourself first if you want. Uses the Pro controls.</p>
+  <div class="btns">${CHAL.map(c=>`<div class="opts"><button class="b" data-a="chalgo" data-v="${c.id}" style="flex:3">${esc(c.n)} <small>${esc(c.d)}</small></button><button class="b" data-a="chalbd" data-v="${c.id}" style="flex:1">Best ${chalBest(c.id)}/10 <small>Leaderboard</small></button></div>`).join('')}</div></div>`)}
+
+// ---- instant replay: keep the last few seconds of positions, play big moments back in slow motion ----
+function recFrame(){const b=M.ball,r=M.rec||(M.rec=[]);r.push({b:[b.x,b.y,b.z],P:M.P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.act,p.actT,p.anim,p.fall||0,p.swingVis,p.vy])});if(r.length>320)r.shift()}
+function startReplay(){const fr=(M.rec||[]).slice(-150);if(fr.length<40)return false;const e=fr[fr.length-1].b,s0=fr[Math.max(0,fr.length-60)].b;
+  M.rp={fr,i:0,dz:Math.sign(e[2]-s0[2])||1,cam:null};M.phase='replay';hint.hidden=true;$('#ctlhelp').hidden=true;$('#rpb').hidden=false;$('#rpb span').textContent=M.rpWhy;document.body.classList.add('rp');$('#toast').classList.remove('on');spotM.visible=false;ring.visible=false;return true}
+function endReplay(){if(!M||M.phase!=='replay')return;M.rp=null;$('#ctlhelp').hidden=!PRO()||cfg.plays>8;M.rpWhy=null;$('#rpb').hidden=true;document.body.classList.remove('rp');M.phase='point';finishPoint()}
+function replayStep(dt){const r=M.rp;r.i+=dt*36;const k=Math.min(r.fr.length-1,r.i|0),f=r.fr[k],b=M.ball;[b.x,b.y,b.z]=f.b;
+  M.P.forEach((p,i)=>{const q=f.P[i];if(!q)return;[p.x,p.y,p.z,p.vx,p.vz,p.act,p.actT,p.anim,p.fall,p.swingVis,p.vy]=q});
+  if(r.i>=r.fr.length-1+12)endReplay()}
 function step(dt){
   M.t+=dt;M.clock+=dt;M.ceilFlash-=dt;M.shake=Math.max(0,(M.shake||0)-dt);
   const b=M.ball;if(M.phase==='over')return;
+  if(M.phase==='replay')return replayStep(dt);
+  if(M.phase!=='point'||M.t<.7){M.rf=(M.rf||0)+1;if(M.rf%2===0)recFrame()}
   if(M.slow){M.slow.t+=dt;if(M.phase!=='rally'){M.slow=null;hintText()}}
   for(const p of M.P)if(p.fallT>0){p.fallT-=dt;p.fall=Math.min(1,p.fall+dt*5)}
+  if(M.phase==='point'&&M.chal&&M.chal.wait){if(M.t>.6)afterPoint();return}
   if(M.phase==='point'){phys(b,dt);for(const p of M.P)if(p.strut>0){p.strut-=dt;p.vz=p.dir*3.2;p.z+=p.vz*dt;p.anim+=3.2*dt*1.3;if(p.strut<=0)p.vz=0}if(M.t>1.9)afterPoint();return}
   if(M.phase==='check'){const c=M.chk;c.t+=dt;c.m-=(.16+.3*c.o.sk)*(1+.15*ST(c.o).chk)*(AB(c.o)==='jugg'?1.6:1)*dt;paintChk();
     if(c.m>=1||c.m<=0||c.t>=c.dur)endCheck(c.m>=.5?0:1);return}
@@ -880,16 +990,17 @@ function step(dt){
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=G*1.1*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
     p.x=clamp(p.x,-HW+.6,HW-.6);
     const lim=M.phase==='serve'?[[.4,MID-NZ],[MID+NZ,L-.4]]:[[.4,MID+NZ],[MID-NZ,L-.4]];p.z=clamp(p.z,lim[p.team][0],lim[p.team][1]);
-    p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt}
+    p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt;p.dash=(p.dash||0)-dt;p.dashCd=(p.dashCd||0)-dt}
   abilityStep(dt);
-  if(M.phase==='rally'&&!M.slow&&Math.abs(M.P[0].z-MID)<=NZ){const o=OPP(M.P[0]).find(o=>Math.abs(o.z-MID)<=NZ);if(o)return startCheck(o)}
+  if(M.phase==='rally'&&!M.slow&&!M.chal&&Math.abs(M.P[0].z-MID)<=NZ){const o=OPP(M.P[0]).find(o=>Math.abs(o.z-MID)<=NZ);if(o)return startCheck(o)}
   {const sm=$('#smeter'),mine=M.phase==='serve'&&srvP()===M.P[0];sm.hidden=!mine;if(mine)sm.querySelector('i').style.left=(meterAt(M.t)*100).toFixed(1)+'%'}
   if(M.phase==='serve'){const s=srvP();b.x=s.x+.6*s.dir;b.z=s.z+s.dir*.9;b.y=2.6+Math.sin(M.t*5)*.15;return}
-  {const me=M.P[0];if(M.phase==='rally'&&!M.slow&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):b.last!==0)&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){if(Math.random()<humanMiss(me)){whiff(me,Math.hypot(b.vx,b.vz)>45?'Too fast!':'Whiff!');me.cool=.7}else{me.shot=me.cab&&me.cab.noPop&&b.last!==0?aimShot(M.call??openSide()??0,me):{slow:1};M.call=null;me.swing=.45;me.bestD=9}}}
+  {const me=M.P[0];if(!PRO()&&M.phase==='rally'&&!M.slow&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):b.last!==0)&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){if(Math.random()<humanMiss(me)){whiff(me,Math.hypot(b.vx,b.vz)>45?'Too fast!':'Whiff!');me.cool=.7}else{me.shot=me.cab&&me.cab.noPop&&b.last!==0?aimShot(M.call??openSide()??0,me):{slow:1};M.call=null;me.swing=.45;me.bestD=9}}}
   for(const p of M.P){swingStep(p,dt);if(M.phase!=='rally')return}
   const ev=phys(b,dt);
   if(ev===1){sfx('bounce');if(M.slow){M.slow.b++;fx(M.slow.b===1?'1 bounce':M.slow.b+' bounces','#fff')}if(b.serving&&(M.server?b.z>MID:b.z<MID)){b.sb++;if(b.sb>1)return point(1-M.server,'serve')}}
   if(ev===3)sfx('wall');
+  if(M.chal)chalTrack(ev);
   if(ev===2)return point(1-b.last,'ceil');
   if(b.serving&&(M.server?b.z<MID:b.z>MID)){if(b.sb!==1)return point(1-M.server,'serve');b.serving=0}
   if(b.z<0)return point(1,'exit');if(b.z>L)return point(0,'exit');
@@ -916,17 +1027,59 @@ const padEl=$('#pad');padEl.innerHTML=PAD.map((b,i)=>`<button data-i="${i}" clas
 padEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();padHit(PAD[+b.dataset.i].s)});
 function nearRing(x,y){if(!ring.visible)return false;const v=ring.position.clone().project(cam),W=innerWidth,H=innerHeight;
   return Math.hypot((v.x+1)/2*W-x,(1-v.y)/2*H-y)<Math.max(80,Math.min(W,H)*.22)}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();try{AC&&AC.resume()}catch(_){}if(!M||M.paused||M.phase==='over')return;
+// ---- Pro input: left thumb = floating joystick (double-tap to dash), right thumb = swipe to hit ----
+const joyEl=$('#joy'),swl=$('#swl');
+function paintJoy(){joyEl.style.left=IN.joy.x+'px';joyEl.style.top=IN.joy.y+'px';joyEl.firstChild.style.transform=`translate(${IN.jx*34}px,${IN.jy*34}px)`}
+// turn a swipe into a shot. Down = pop (set), quick tap = soft shot / pop, slow and long = sail, fast = drive or spike if the ball is high, mostly sideways = bank off that wall
+function swipeShot(dx,dy,dur,p){const U=Math.min(innerWidth,innerHeight),len=Math.hypot(dx,dy)/U,cd=M.camDir||1,b=M.ball;
+  const firstTouch=M.dbl?b.last!==p.team:(b.last!==p.team),canPop=firstTouch&&!(p.cab&&p.cab.noPop);
+  if(len<.045)return canPop?{pop:1,pro:1,label:'Pop'}:{side:0,pow:.5,pro:1,label:'Soft'};
+  if(dy>0&&dy>Math.abs(dx)*.7)return canPop?{pop:1,pro:1,label:'Pop'}:{side:0,pow:.45,pro:1,label:'Soft'};
+  const up=Math.max(8,-dy),r=dx/up,pow=clamp(len/.42,.3,1),spd=len/Math.max(.05,dur/1000);
+  let side,lab;if(Math.abs(r)>1.35){side=-Math.sign(dx)*2*cd;lab=(dx>0?'Bank right':'Bank left')}else{side=clamp(-r*1.15,-1,1)*cd;lab=Math.abs(r)<.25?'Middle':r>0?'Right':'Left'}
+  if(dur>300&&len>.16&&Math.abs(side)<=1&&spd<1.6)return{side,pow,kind:'sail',pro:1,label:'Sail '+lab.toLowerCase()};
+  const hard=spd>1.9&&pow>.55;return{side,pow,hard,pro:1,label:(hard&&b.y>4.6?'Spike ':hard?'Rip ':'')+lab}}
+function proSwing(shot){if(!M||M.paused)return;const p=M.P[0];
+  if(M.phase==='serve'){if(srvP()===p)serve(p,clamp(shot.pop?0:shot.side||0,-1,1),meterAt(M.t));return}
   if(M.phase==='check')return chkTap();
-  if(M.slow)return spikeTap()});
-addEventListener('keydown',e=>{if(!M||M.paused&&e.key!=='Escape')return;const k=e.key,m={a:2,ArrowLeft:1,ArrowDown:0,' ':0,ArrowRight:-1,d:-2}[k];
-  if(m!=null){e.preventDefault();padHit(m)}
-  if(k==='ArrowUp'||k==='w'){e.preventDefault();if(M.phase==='check')chkTap();else if(M.slow)spikeTap()}
+  if(M.slow&&M.slow.forMate){const sd=shot.pop?0:Math.abs(shot.side)>1.3?Math.sign(shot.side)*2:Math.round(shot.side||0);M.slow.pick=sd;fx(`${M.slow.forMate.name}: ${PAD.find(x=>x.s===sd).l.replace(/[↖↗]/g,'').trim()}!`,'#7cff6b');return}
+  if(M.phase!=='rally'||p.cool>0||p.swing>0)return;
+  if(p.confused&&shot.side)shot.side=-shot.side;
+  p.shot=shot;p.swing=shot.pop?.3:shot.hard?.17:.22;p.bestD=9;p.swingVis=0}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{AC&&AC.resume()}catch(_){}if(!M||M.paused||M.phase==='over')return;
+  if(M.phase==='replay')return endReplay();
+  if(M.phase==='check')return chkTap();
+  if(!PRO()){if(M.slow)spikeTap();return}
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(e.clientX<innerWidth*.45&&!IN.joy){const now=performance.now();if(now-IN.lastJoy<270)dash(M.P[0]);IN.lastJoy=now;
+    IN.joy={id:e.pointerId,x:e.clientX,y:e.clientY};IN.jx=IN.jy=0;joyEl.hidden=false;paintJoy()}
+  else if(!IN.sw)IN.sw={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()}});
+cv.addEventListener('pointermove',e=>{if(!M)return;
+  if(IN.joy&&e.pointerId===IN.joy.id){const R=Math.min(innerWidth,innerHeight)*.11;let dx=(e.clientX-IN.joy.x)/R,dy=(e.clientY-IN.joy.y)/R;const m=Math.hypot(dx,dy);
+    if(m>1.6){IN.joy.x+=dx/m*(m-1.6)*R*.5;IN.joy.y+=dy/m*(m-1.6)*R*.5}// joystick follows a thumb that slides far
+    if(m>1){dx/=m;dy/=m}IN.jx=dx;IN.jy=dy;paintJoy()}
+  else if(IN.sw&&e.pointerId===IN.sw.id){const dx=e.clientX-IN.sw.x,dy=e.clientY-IN.sw.y;if(Math.hypot(dx,dy)>20){const sh=swipeShot(dx,dy,performance.now()-IN.sw.t,M.P[0]);swl.textContent=sh.label;swl.style.left=e.clientX+'px';swl.style.top=e.clientY+'px';swl.hidden=false}}});
+const upH=e=>{if(IN.joy&&e.pointerId===IN.joy.id){IN.joy=null;IN.jx=IN.jy=0;joyEl.hidden=true}
+  else if(IN.sw&&e.pointerId===IN.sw.id){const s0=IN.sw;IN.sw=null;swl.hidden=true;if(M&&!M.paused&&PRO())proSwing(swipeShot(e.clientX-s0.x,e.clientY-s0.y,performance.now()-s0.t,M.P[0]))}};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+function keyMove(){const k=IN.keys;IN.kx=(k.d||k.ArrowRight?1:0)-(k.a||k.ArrowLeft?1:0);IN.ky=(k.s||k.ArrowDown?1:0)-(k.w||k.ArrowUp?1:0)}
+addEventListener('keyup',e=>{IN.keys[e.key]=0;keyMove()});
+addEventListener('keydown',e=>{if(!M||M.paused&&e.key!=='Escape')return;const k=e.key;
   if(k==='e'||k==='E')activate(M.P[0]);
-  if(k==='Escape'&&M.phase!=='over')M.paused?resume():pause()});
+  if(k==='Escape'&&M.phase!=='over'){M.paused?resume():pause();return}
+  if(PRO()){if('wasd'.includes(k)&&k.length===1||k.startsWith('Arrow')){e.preventDefault();IN.keys[k]=1;keyMove();return}
+    const side=IN.kx?-IN.kx:0;// keyboard: hold a direction to aim, then Space drive, J pop, K sail, L spike, Shift dash
+    const m={' ':{side,pow:.8},j:{pop:1},k:{side,pow:.75,kind:'sail'},l:{side,pow:1,hard:1}}[k];if(k==='Shift')dash(M.P[0]);
+    if(m){e.preventDefault();if(M.phase==='check')chkTap();else proSwing({...m,pro:1})}return}
+  const m={a:2,ArrowLeft:1,ArrowDown:0,' ':0,ArrowRight:-1,d:-2}[k];
+  if(m!=null){e.preventDefault();padHit(m)}
+  if(k==='ArrowUp'||k==='w'){e.preventDefault();if(M.phase==='check')chkTap();else if(M.slow)spikeTap()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&M&&!M.paused&&M.phase!=='over')pause()});
 function hintText(){if(!M)return;const b=M.ball,me=M.P[0];let s='';
-  if(M.phase==='serve')s=srvP()===me?'Serve: tap a side when the needle hits green':`${srvP().name} is serving`;
+  if(M.scout&&M.clock<3.4&&M.sid===1)s='Scouting: '+M.scout;
+  else if(M.phase==='serve')s=srvP()===me?(PRO()?'Serve: swipe (direction = side) when the needle hits green':'Serve: tap a side when the needle hits green'):`${srvP().name} is serving`;
+  else if(PRO()&&M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Swipe to call their side!`;
+  else if(PRO())s=cfg.plays<=4&&M.clock<30?'Get to the yellow circle, then swipe as the ring turns green':'';
   else if(M.phase==='check')s='';
   else if(M.slow&&M.slow.forMate)s=`You set ${M.slow.forMate.name}. Call a side for the attack!`;
   else if(M.slow)s=M.dbl?'Your partner set you up. Pick a side!':'Pick a side! Hit it in the air or after a bounce';
@@ -934,7 +1087,9 @@ function hintText(){if(!M)return;const b=M.ball,me=M.P[0];let s='';
   hint.textContent=s;hint.hidden=!s}
 
 // ---------- HUD ----------
-function paintHud(){if(!M)return;$('#s0').textContent=M.score[0];$('#s1').textContent=M.score[1];
+function paintHud(){if(!M)return;if(M.chal){const c=M.chal;$('#s0').textContent=c.made;$('#s1').textContent=c.n-c.made;$('#n0').textContent='Made';$('#n1').textContent='Missed';$('#p0').innerHTML=$('#p1').innerHTML='';
+    $('#mid').innerHTML=`${esc(c.def.n)}<b>Ball ${Math.min(c.n+1,c.max)} of ${c.max} · best ${chalBest(c.id)}</b>`;return}
+  $('#s0').textContent=M.score[0];$('#s1').textContent=M.score[1];
   for(const t of[0,1])$('#p'+t).innerHTML=[...Array(M.need)].map((_,i)=>`<i class="${i<M.sets[t]?'on':''}"></i>`).join('')+(M.server===t?'<span class="sv"> ● serve</span>':'');
   const b=M.ball,setN=M.sets[0]+M.sets[1]+1;
   $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2'+(M.st.rl>=2?` · rally ${M.st.rl+1}`:''):'&nbsp;'}</b>`}
@@ -1036,7 +1191,7 @@ function paintPad(){const me=M.P[0],b=M.ball,op=openSide(),mine=M.phase==='rally
   padEl.classList.toggle('live',!!M.slow||(M.phase==='serve'&&srvP()===M.P[0])||M.phase==='check');
   padEl.querySelectorAll('button').forEach((el,i)=>{const s2=PAD[i].s,on=show&&s2!==0&&Math.sign(s2)===op;el.classList.toggle('open',on);el.querySelector('small').textContent=on&&Math.abs(s2)===1?'OPEN':''})}
 function render(dt){
-  const camZ=M?-9+clamp((M.ball.z-12)*.1,0,4):-9+Math.sin(performance.now()/3000)*2;
+  const camZ=M?Math.max(-9+clamp((M.ball.z-12)*.1,0,4),M.P[0].z-15):-9+Math.sin(performance.now()/3000)*2;
   const side=M&&(M.phase==='check'||(M.phase==='point'&&M.P.some(p=>p.fallT>0)));
   camK+=((side?1:0)-camK)*Math.min(1,dt*(side?9:6));
   const me=M&&M.P[0],sd=7/Math.tan(cam.fov*Math.PI/360);
@@ -1048,6 +1203,8 @@ function render(dt){
   if(M&&M.shake>0)cam.position.x+=(Math.random()-.5)*M.shake;
   cam.lookAt(...mix(la,lb));
   nearWall.forEach(m=>m.visible=camK<.15);
+  if(M&&M.phase==='replay'){const b=M.ball,r=M.rp,want=[clamp(-b.x*.45,-1.5,1.5),5.6+b.y*.12,b.z-r.dz*10];r.cam=r.cam?r.cam.map((v,i)=>v+(want[i]-v)*Math.min(1,dt*3)):want;
+    cam.position.set(...r.cam);cam.lookAt(b.x*.6,Math.max(1.5,b.y*.7),b.z+r.dz*2)}
   if(window.__camOv){const o=window.__camOv;cam.position.set(...o.p);cam.lookAt(...o.l)}
   ceilMat.emissive.setHex(M&&M.ceilFlash>0?0xff2020:0x000000);
   if(M){
@@ -1058,16 +1215,23 @@ function render(dt){
     tmp.set(b.x,b.y,b.z);const dist=tmp.distanceTo(cam.position);ballM.scale.setScalar(1+Math.max(0,dist-18)/30);
     ballSh.position.set(b.x,.015,b.z);ballSh.scale.setScalar(.7+.6*(1-Math.min(b.y,CEIL)/CEIL));
     if(!b.held&&M.phase==='rally'){M.trail.unshift({x:b.x,y:b.y,z:b.z});M.trail.length=Math.min(M.trail.length,12)}
+    {const tc=b.lastP===M.P[0]?trailCol():0xd8f03c;trail.forEach(m=>m.material.color.setHex(tc))}
     trail.forEach((m,i)=>{const t=M.trail[i*2];m.visible=!!t&&M.phase==='rally';if(t){m.position.set(t.x,t.y+.12,t.z);m.scale.copy(ballM.scale)}});
     // timing ring: shrinks onto the ball as it reaches your hitting spot, green = swing now
-    const me=M.P[0],coming=M.phase==='rally'&&!b.held&&(b.last!==0||(b.hits===1&&me.popped)),d=sweetD(me);
+    const me=M.P[0],coming=M.phase==='rally'&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):(b.last!==0||(b.hits===1&&me.popped))),d=PRO()?sweetP(me):sweetD(me);
     target.visible=!!M.slow&&!M.slow.b;
     if(M.slow){const dd=Math.abs(b.y-TGT);target.position.set(me.x,TGT+.12,me.z+me.dir*.8);target.quaternion.copy(cam.quaternion);
       ring.visible=true;ring.scale.setScalar(Math.min(1.7,.6+dd*.6));ring.position.copy(ballM.position);ring.quaternion.copy(cam.quaternion);
       ring.material.color.setHex(dd<.45?0x7cff6b:dd<1.3?0xffd23f:0xffffff);ring.material.opacity=.95;
       target.material.color.setHex(dd<.45?0x7cff6b:0xffffff)}
+    else if(PRO()&&coming&&d<2.2){ring.visible=true;const q=qOf({...me,shot:{pro:1,pow:.6}},d);ring.scale.setScalar((.45+Math.min(1.4,d*.9))*ballM.scale.x);ring.position.copy(ballM.position);ring.quaternion.copy(cam.quaternion);
+      ring.material.color.setHex(!inReach(me)?0xffffff:q>.75?0x7cff6b:q>.3?0xffd23f:0xff8a6b);ring.material.opacity=inReach(me)?.95:.5}
     else ring.visible=false;
-    if(ring.visible&&!M.slow){const r=.5+Math.max(0,d-.2)*1.1;ring.scale.setScalar(r*ballM.scale.x);ring.position.copy(ballM.position);ring.quaternion.copy(cam.quaternion);
+    // where to stand: the first spot on your side where the ball is at a comfortable hitting height
+    if(PRO()&&coming&&M.phase==='rally'){M.frameN=(M.frameN||0)+1;if(M.frameN%3===0||M.spot===undefined)M.spot=hitSpot(me)
+      spotM.visible=!!M.spot;if(M.spot){const sx=M.spot.x,sz=M.spot.z-me.dir*.8,near=Math.hypot(me.x-sx,me.z-sz)<.9;spotM.position.set(sx,.03,sz);spotM.material.color.setHex(near?0x7cff6b:0xd8f03c)}}
+    else{spotM.visible=false;M.spot=undefined}
+    if(ring.visible&&!M.slow&&!PRO()){const r=.5+Math.max(0,d-.2)*1.1;ring.scale.setScalar(r*ballM.scale.x);ring.position.copy(ballM.position);ring.quaternion.copy(cam.quaternion);
       ring.material.color.setHex(inReach(me)?0x7cff6b:0xffffff);ring.material.opacity=inReach(me)?.95:.55}
     // aim guide while dragging
     aimLine.visible=false;paintPad();
@@ -1168,7 +1332,7 @@ function cardsScr(){const list=ROSTER.filter(o=>o.prof).sort((a,b)=>(a.r||99)-(b
     ${CUSTOM[o.n.toLowerCase()]?`<p class="scout"><span>⚡ In the game</span><b>${esc(CUSTOM[o.n.toLowerCase()].label)}</b>: ${esc(CUSTOM[o.n.toLowerCase()].desc||'')} Fill the power meter, then tap ⚡.</p>`:abOf(p)?`<p class="scout"><span>In the game</span><b>${esc(abName(p))}</b> (${ABIL[abOf(p)][0]}): ${esc(ABIL[abOf(p)][1])}</p>`:''}
     ${p.parsed&&p.parsed.summary?`<p class="scout"><span>Claude's scouting report</span>${esc(p.parsed.summary)}</p>`:p.parsed?'':`<p class="pending">Waiting for Claude's scouting report</p>`}</article>`}).join('')}</div>`
     :`<p class="tag">No one has made their player yet. Be the first with Create your player.</p>`}</div>`)}
-function homeScr(){endPowers();$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidden=true;$('#smeter').hidden=true;padEl.hidden=true;M=null;drag=null;hudEl.hidden=true;models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});models=[];
+function homeScr(){endPowers();$('#ctlhelp').hidden=true;joyEl.hidden=true;spotM.visible=false;$('#chk').hidden=true;$('#abtn').hidden=true;$('#tbar').hidden=true;$('#smeter').hidden=true;padEl.hidden=true;M=null;drag=null;hudEl.hidden=true;models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});models=[];
   const N=LADDER.length,done=lad()>=N,nx=LADDER[Math.min(lad(),N-1)];
   show(`<div class="panel two"><div><div class="logo"><small>OLYMPIC</small>ZIPOPOLY</div>
   <p class="tag">Keep it low. Keep it flat. Don't touch the ceiling.</p></div>
@@ -1176,25 +1340,31 @@ function homeScr(){endPowers();$('#chk').hidden=true;$('#abtn').hidden=true;$('#
    <button class="b pri" data-a="ladder">${done?'Ladder champion! Replay '+esc(nx.n):'Ladder'} <small>${done?`${N} of ${N} beaten`:`Next: ${esc(nx.n)} · ${nx.t} tier · ${lad()}/${N}`}</small></button>
    <button class="b" data-a="pickme">Playing as ${esc(ME.n)} ${tierB(ME.t)}</button>
    <div class="opts"><button class="b" data-a="pick">Quick match <small>1 v 1</small></button><button class="b" data-a="doubles">Doubles <small>2 v 2</small></button></div>
+   <div class="opts"><button class="b" data-a="career">Career <small>Level ${lvlOf(car().xp)} · ${titleOf(lvlOf(car().xp))}</small></button><button class="b" data-a="chals">Trick shots <small>Challenges</small></button></div>
    <div class="opts"><button class="b" data-a="form">${myTok()?'Edit your player':'Claim your player'}</button><button class="b" data-a="cards">Player cards</button>${myTok()?'<button class="b" data-a="dispute">Dispute my rating</button>':''}</div>
    <button class="b" data-a="demo">Try a custom ability <small>Seagull demo</small></button>
    <button class="b" data-a="how">How to play</button>
    <div class="opts"><button class="b" data-a="opt" data-v="sets">${cfg.sets===3?'Best of 3 sets':'1 set'}</button>
     <button class="b" data-a="opt" data-v="snd">Sound: ${cfg.snd?'On':'Off'}</button>
-    <button class="b" data-a="opt" data-v="gfx">Graphics: ${cfg.gfx==='low'?'Fast':'High'}</button></div></div></div>`)}
+    <button class="b" data-a="opt" data-v="gfx">Graphics: ${cfg.gfx==='low'?'Fast':'High'}</button>
+    <button class="b" data-a="opt" data-v="ctrl">Controls: ${PRO()?'Pro':'Easy'}</button>
+    <button class="b" data-a="opt" data-v="rp">Replays: ${cfg.rp!==false?'On':'Off'}</button></div></div></div>`)}
 function pickScr(me){const list=ROSTER.map((o,i)=>[o,i]).filter(([o])=>me||o!==ME);
   show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>${me?'Who are you playing as?':'Pick your opponent'}</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
   <div class="grid">${list.map(([o,i])=>`<button class="b${me&&o===ME?' pri':''}" data-a="${me?'me':'play'}" data-v="${i}"><span>${esc(o.n)}</span>${tierB(o.t)}</button>`).join('')}</div>
   <p class="tag" style="max-width:none;margin:0">${me?'Higher tiers run faster and hit harder. Each player keeps their own ladder progress.':`You're ${esc(ME.n)} (${ME.t} tier${ME.r?', #'+ME.r:''}). Lower-ranked player chooses serve. NR = not rated, plays at mid level.`}</p></div>`)}
 function howScr(){show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>How to play</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
-  <div class="cols"><div><h3>Controls</h3><ul>
-   <li>Your player runs to the ball and <b>pops it up automatically</b> (that's hit 1).</li>
-   <li>Now <b>pick your shot</b> with the buttons along the bottom: Left, Middle, Right, or <b>Wall</b> to bank it off a side wall. Hit it out of the air or let it bounce a couple times; your player stays with it. If it stops bouncing before you pick, it's a dead ball and you lose the point.</li>
-   <li>Pick while the ball falls through the white target ring (its ring turns <b style="color:#7cff6b">green</b>) for a <b>Perfect</b> spike.</li>
-   <li>The side your opponent can't cover lights up green and says <b>OPEN</b>, with a green lane on their end of the floor. Open-lane shots go tighter to the wall and never miss their spot.</li>
-   <li><b>Serve:</b> a power needle sweeps back and forth. Tap a side when it's in the <b style="color:#7cff6b">green</b> for your fastest legal serve. Too early = slower serve. Past the green = overhit, which usually breaks the bounce-once rule and gives them the point.</li>
-   <li>Body check: tap anything, fast.</li>
-   <li>Keyboard: ← ↓ → aim, A / D bank.</li></ul></div>
+  <div class="cols"><div><h3>Pro controls (default)</h3><ul>
+   <li><b>Left thumb: drag to move.</b> Double-tap to dash. Let go and you drift back to your spot once the ball is heading away.</li>
+   <li>A <b style="color:#d8f03c">yellow circle</b> on the floor shows where to stand to hit the ball. It turns green when you're there.</li>
+   <li><b>Right thumb: swipe to hit.</b> Direction = where it goes. Mostly sideways = bank it off that wall. Longer swipe = more power.</li>
+   <li><b>Swipe down or tap = Pop</b> (set it up to yourself, or to your partner in doubles). <b>Slow, long swipe = Sail</b> (high lob over a camper). <b>Fast swipe on a high ball = Spike.</b></li>
+   <li>Timing ring on the ball: swing when it's <b style="color:#7cff6b">green</b> for a Perfect, yellow is OK, red is a mishit. Hard shots (spikes, banks, full power) have a smaller green window.</li>
+   <li>Counters: a spike beats someone playing deep, a sail beats someone camping the middle, a bank makes everyone turn.</li>
+   <li><b>Serve:</b> swipe when the needle is in the green. Swipe direction picks the side.</li>
+   <li>Every computer player has a habit. Read the <b>Scouting</b> line at the start of a match.</li>
+   <li>Keyboard: WASD/arrows move, Space drive, J pop, K sail, L spike, Shift dash.</li>
+   <li>Want the old way? Set <b>Controls: Easy</b> on the menu (auto-run, auto-pop, tap a side).</li></ul></div>
   <div><h3>Rules (v2.0, singles)</h3><ul>
    <li>Score by sending the ball out the opponent's end of the 75 ft hallway.</li>
    <li>Max 2 hits per team. A third hit is a point for them.</li>
@@ -1206,34 +1376,55 @@ function howScr(){show(`<div class="panel"><div class="row" style="justify-conte
    <li>After every hit, players run back toward their end to reset.</li>
    <li>Sets to 5, win by 2. Best of 3.</li>
    <li><b>Doubles:</b> each player hits once per possession (no double hits). The serve rotates between partners when your team wins it back.</li></ul></div></div></div>`)}
+// ---- career: every match you play as someone counts toward their level, titles and ball-trail unlocks ----
+const TITLES=[[1,'Rookie'],[3,'Hallway Hustler'],[5,'Wall Wizard'],[8,'Ceiling Dodger'],[12,'Neutral Zone Menace'],[16,'Zipopoly Legend']];
+const TRAILS=[['lime','Classic',1,0xd8f03c],['fire','Fire',2,0xff6b2b],['ice','Ice',4,0x7fd7ff],['grape','Grape',6,0xb46bff],['gold','Gold',9,0xffd23f],['rainbow','Rainbow',13,-1]];
+const car=()=>{cfg.car=cfg.car||{};return cfg.car[ME.n]||(cfg.car[ME.n]={w:0,l:0,perf:0,spk:0,ace:0,best:0,xp:0,vs:{}})};
+const lvlOf=xp=>Math.min(20,Math.floor(xp/150)+1),titleOf=l=>TITLES.filter(t=>t[0]<=l).pop()[1];
+function careerAdd(won){if(M.demo||M.chal)return null;const c=car(),S=M.st,before=lvlOf(c.xp),ace=S.w[0].ace||0;
+  const xp=(won?60:20)+S.perf[0]*4+S.spk[0]*4+ace*8+(won&&M.ladder?40:0)+(M.dbl?10:0);
+  c.xp+=xp;won?c.w++:c.l++;c.perf+=S.perf[0];c.spk+=S.spk[0];c.ace+=ace;c.best=Math.max(c.best,S.best);
+  if(!M.dbl){const v=c.vs[M.opp.n]||(c.vs[M.opp.n]=[0,0]);v[won?0:1]++}save();const after=lvlOf(c.xp);
+  return{xp,up:after>before,lvl:after,unl:TRAILS.filter(t=>t[2]>before&&t[2]<=after).map(t=>t[1])}}
+function trailCol(){const t=TRAILS.find(x=>x[0]===cfg.trail&&x[2]<=lvlOf(car().xp))||TRAILS[0];return t[3]<0?new THREE.Color().setHSL((performance.now()/1500)%1,.9,.6).getHex():t[3]}
+function careerScr(){const c=car(),l=lvlOf(c.xp),into=c.xp-(l-1)*150,N=LADDER.length,vs=Object.entries(c.vs).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1]));
+  show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>${esc(ME.n)}'s career</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
+   <div><div style="font:22px 'Russo One',sans-serif;color:var(--ball)">Level ${l} · ${titleOf(l)}</div>
+    <div class="xpbar"><i style="width:${l>=20?100:into/150*100}%"></i></div><p class="tag" style="max-width:none;margin:4px 0 0">${l>=20?'Max level':`${150-into} XP to level ${l+1}`} · ${c.w}–${c.l} record · ${c.perf} perfect shots · ${c.spk} spikes · ${c.ace} aces · longest rally ${c.best}</p></div>
+   <div class="opts"><button class="b pri" data-a="ladder">Ladder <small>${Math.min(lad(),N)}/${N} beaten${lad()<N?' · next: '+esc(LADDER[lad()].n):''}</small></button><button class="b" data-a="chals">Challenges <small>${CHAL.map(x=>chalBest(x.id)).reduce((a,b)=>a+b,0)}/60 best total</small></button></div>
+   <div><h3 style="margin:4px 0">Ball trail</h3><div class="grid">${TRAILS.map(t=>{const lk=t[2]>l,on=(cfg.trail||'lime')===t[0];return`<button class="b${on?' pri':''}" ${lk?'disabled':`data-a="trail" data-v="${t[0]}"`}><span style="color:${t[3]<0?'#fff':'#'+t[3].toString(16).padStart(6,'0')}">●</span> ${t[1]} <small>${lk?'Level '+t[2]:on?'On':''}</small></button>`}).join('')}</div></div>
+   ${vs.length?`<div><h3 style="margin:4px 0">Head to head</h3><div class="grid">${vs.map(([n,[w,lo]])=>`<div class="h2h"><b>${esc(n)}</b> ${w}–${lo}</div>`).join('')}</div></div>`:''}</div>`)}
 function statTable(){const S=M.st,w=S.w,f=(t,...k)=>k.reduce((a,x)=>a+(w[t][x]||0),0),pts=t=>f(t,'ace','exit','ceil','dead','hits','serve','double','check');
   const rows=[['Points won',pts(0),pts(1)],['Aces',f(0,'ace'),f(1,'ace')],['Out the end',f(0,'exit'),f(1,'exit')],['Dead balls',f(0,'dead'),f(1,'dead')],['Ceiling gifts',f(0,'ceil'),f(1,'ceil')],['Their faults',f(0,'hits','serve','double'),f(1,'hits','serve','double')],['Body checks',f(0,'check'),f(1,'check')],['Perfect shots',S.perf[0],S.perf[1]],['Spikes',S.spk[0],S.spk[1]]];
   return`<table class="mst"><tr><th style="color:#5ea2ff">${esc(TN(0))}</th><th></th><th style="color:#ff6b6b">${esc(TN(1))}</th></tr>${rows.filter((r,i)=>!i||r[1]||r[2]).map(r=>`<tr><td>${r[1]}</td><td class="k">${r[0]}</td><td>${r[2]}</td></tr>`).join('')}<tr><td colspan="3" class="k">Longest rally: <b>${S.best} shot${S.best>1?'s':''}</b>${S.wh?` · Your whiffs: ${S.wh}`:''}</td></tr></table>`}
-function result(){const won=M.win===0,o=M.opp;hint.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;
+function result(){const won=M.win===0,o=M.opp;const cr=careerAdd(won);hint.hidden=true;$('#ctlhelp').hidden=true;joyEl.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;
   if(won&&M.ladder&&LADDER.indexOf(o)===lad()){cfg.ladder[ME.n]=lad()+1;save()}
   const nx=LADDER[lad()];
   show(`<div class="panel"><div><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?(M.dbl?'You two win!':'You win!'):esc(TN(1))+(M.dbl?' win':' wins')}</div>
    <div class="sets">${M.log.map(s=>s.join('–')).join(' · ')}</div>
    ${statTable()}
+   ${cr?`<p class="tag" style="max-width:none"><b style="color:var(--ball)">+${cr.xp} XP</b>${cr.up?` · <b style="color:#7cff6b">Level up! Level ${cr.lvl}: ${titleOf(cr.lvl)}</b>`:''}${cr.unl.length?` · Unlocked ${cr.unl.join(', ')} ball trail`:''}</p>`:''}
    ${won&&M.ladder?`<p class="tag">${nx?`Ladder: ${lad()}/${LADDER.length}. Up next: ${esc(nx.n)} (${nx.t}).`:'You beat the whole ladder. Champion of the hallway.'}</p>`:''}</div>
    <div class="row">${won&&M.ladder&&nx?`<button class="b pri" data-a="ladder">Next: ${esc(nx.n)}</button>`:''}
    <button class="b ${won&&M.ladder&&nx?'':'pri'}" data-a="rematch">Rematch</button><button class="b" data-a="home">Menu</button></div></div>`)}
-function pause(){if(!M)return;M.paused=true;drag=null;padEl.hidden=true;$('#abtn').hidden=true;$('#smeter').hidden=true;show(`<div class="panel" style="max-width:360px"><h2>Paused</h2><div class="btns">
+function pause(){if(!M)return;M.paused=true;drag=null;IN.joy=IN.sw=null;IN.jx=IN.jy=0;joyEl.hidden=true;swl.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;$('#smeter').hidden=true;show(`<div class="panel" style="max-width:360px"><h2>Paused</h2><div class="btns">
   <button class="b pri" data-a="resume">Resume</button><button class="b" data-a="rematch">Restart match</button><button class="b" data-a="home">Quit to menu</button></div></div>`)}
-function resume(){if(M){M.paused=false;hide();padEl.hidden=false;paintAbtn();hintText()}}
+function resume(){if(M){M.paused=false;hide();padEl.hidden=PRO();paintAbtn();hintText()}}
 const acts={home:homeScr,pick:pickScr,how:howScr,resume,
   ladder:()=>newMatch(LADDER[Math.min(lad(),LADDER.length-1)],true),
   demo:()=>newMatch(ROSTER.find(o=>o.n==='Ben')||LADDER[0],false,true),pickme:()=>pickScr(1),form:()=>formScr(),claim:v=>formScr(v),dispute:disputeScr,cards:cardsScr,meas:v=>{setMe(v);save();homeScr()},me:v=>{setMe(ROSTER[+v].n);save();homeScr()},
   play:v=>newMatch(ROSTER[+v],false),
+  chals:chalScr,chalbd:v=>chalBoard(v,null,false),chalgo:v=>newMatch(ROSTER.find(o=>o.n==='Boston')||LADDER[0],false,false,null,v),
+  career:()=>careerScr(),trail:v=>{cfg.trail=v;save();careerScr()},
   rematch:()=>newMatch(M.opp,M.ladder,M.demo,M.dbl),
   doubles:()=>doublesScr(),dstart:()=>{const g=id=>ROSTER.find(o=>o.n===$('#'+id).value);const d={mate:g('dmate'),opps:[g('do1'),g('do2')]};
     if(new Set([ME.n,d.mate.n,d.opps[0].n,d.opps[1].n]).size<4){$('#derr2').textContent='Pick four different players.';return}cfg.dbl=[d.mate.n,d.opps[0].n,d.opps[1].n];save();newMatch(d.opps[0],false,false,d)},
-  opt:v=>{if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
+  opt:v=>{if(v==='ctrl')cfg.ctrl=PRO()?'easy':'pro';else if(v==='rp')cfg.rp=cfg.rp===false;else if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
 ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[a.dataset.a]){try{AC&&AC.resume()}catch(_){}acts[a.dataset.a](a.dataset.v)}});
 pbtn.addEventListener('click',pause);
 $('#abtn').addEventListener('pointerdown',e=>{e.preventDefault();if(M&&!M.paused)activate(M.P[0])});
 window.ZIPO={defAbility,THREE};
-window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};
+window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot};
 homeScr();
 loadProfiles().then(ok=>{if(ok&&!M&&!ui.hidden&&ui.querySelector('[data-a=ladder]'))homeScr()});
 }
