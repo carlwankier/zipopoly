@@ -152,7 +152,7 @@ const $=s=>document.querySelector(s),ui=$('#ui'),pbtn=$('#pause'),hudEl=$('#hud'
 if(!window.THREE){ui.innerHTML='<p class="load">Couldn\'t load the 3D engine. Check your connection and reload.</p>';throw 0}
 // ---------- rules constants (Rulebook v2.0) ----------
 const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
-const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'B'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
+const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Casen',6,'B+'],['Boston',7,'B'],['Nathan',8,'B'],['Zac',9,'B'],['Carl',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
   .map(([n,r,t])=>({n,r,t,sk:r?Math.max(.18,.97-(r-1)*.052):.5}));
 let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('zipopoly')||'{}'))}catch(e){}
@@ -1084,7 +1084,7 @@ requestAnimationFrame(frame);
 // ---------- menus ----------
 function show(h){ui.innerHTML=h;ui.hidden=false;pbtn.hidden=true;hint.hidden=true}
 function hide(){ui.hidden=true;pbtn.hidden=!M}
-const tierB=t=>`<span class="tier t${t}">${t}</span>`;
+const tierB=t=>`<span class="tier t${String(t).replace(/\W/g,'')}">${t}</span>`;
 // ---------- Create-your-player form + player cards ----------
 const ftIn=h=>`${Math.floor(h/12)}'${h%12}"`;
 function chips(name,opts,val){return`<div class="chips" data-f="${name}">${opts.map(([v,label,sw])=>`<button type="button" class="chip${v===val?' on':''}" data-v="${esc(v)}">${sw?`<i style="background:${sw}"></i>`:''}${esc(label)}</button>`).join('')}</div>`}
