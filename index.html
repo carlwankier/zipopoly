@@ -169,7 +169,7 @@ button.b[disabled]{cursor:default}.card p span{display:block;font:700 11px Rubik
 const $=s=>document.querySelector(s),ui=$('#ui'),pbtn=$('#pause'),hudEl=$('#hud'),hint=$('#hint');
 if(!window.THREE){ui.innerHTML='<p class="load">Couldn\'t load the 3D engine. Check your connection and reload.</p>';throw 0}
 // ---------- rules constants (Rulebook v2.0) ----------
-const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
+const L=75,HW=3.5,CEIL=10,MID=37.5,NZ=5,NK0=MID-3,NK1=MID+3,ND=3,G=32,REST=.62,FRIC=.9,ROLL=7,WALLR=.7,BR=.12,GL=[3,72];
 const ROSTER=[['Tyler',1,'S'],['Karston',2,'S'],['Beckham',3,'S'],['Tyson',4,'A'],['Benson',5,'A'],['Boston',6,'B'],['Nathan',7,'B'],['Zac',8,'B'],['Carl',9,'C'],['Casen',10,'C'],['Ben',11,'C'],['Kade',12,'C'],['Coleson',13,'C'],['Everett',14,'C'],['Dax',15,'D'],['Levi',16,'D'],['Shad',17,'D'],['Brexton',0,'NR'],['Carson',0,'NR'],['Dieter',0,'NR'],['Carter',0,'NR']]
   .map(([n,r,t])=>({n,r,t,sk:r?Math.max(.18,.97-(r-1)*.052):.5}));
 let cfg={sets:3,snd:true,gfx:'high',me:'Carl',ladder:{},plays:0,ctrl:'pro'};
@@ -232,7 +232,11 @@ const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function phys(o,dt){o.vy-=G*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;let ev=0;
   if(o.y<=0){o.y=0;if(o.vy<-2.5){o.vy=-o.vy*REST;o.vx*=FRIC;o.vz*=FRIC;ev=1}
     else{o.vy=0;const h=Math.hypot(o.vx,o.vz),d=ROLL*dt;if(h<=d){o.vx=o.vz=0}else{o.vx*=(h-d)/h;o.vz*=(h-d)/h}}}
-  if(Math.abs(o.x)>HW-BR){o.x=Math.sign(o.x)*(HW-BR);o.vx=-o.vx*WALLR;ev=ev||3}
+  if(o.x<-(HW-BR)){o.x=-(HW-BR);o.vx=-o.vx*WALLR;ev=ev||3}
+  else if(o.x>HW-BR){// +x side has the door nook in the middle: the ball can fly in there and ricochet around
+    const inZ=o.z>NK0+BR&&o.z<NK1-BR,px=o.x-o.vx*dt;
+    if(!inZ){if(px<=HW-BR+1e-4){o.x=HW-BR;o.vx=-o.vx*WALLR}else if(o.z<=NK0+BR){o.z=NK0+BR;o.vz=-o.vz*WALLR}else{o.z=NK1-BR;o.vz=-o.vz*WALLR}ev=ev||3}
+    if(o.x>HW+ND-BR){o.x=HW+ND-BR;o.vx=-o.vx*WALLR;ev=ev||3}}
   if(o.y>=CEIL-BR){o.y=CEIL-BR;ev=2}
   return ev}
 function sim(s,T,serveTeam){const o={x:s.x,y:s.y,z:s.z,vx:s.vx,vy:s.vy,vz:s.vz},pts=[],r={ceil:0,exit:0,dead:0,pts,sb:0,crossed:0},dt=1/60;
@@ -288,8 +292,8 @@ const noise=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${Math.random()
 function plane(w,h,mat,pos,rot,recv=true){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(...pos);m.rotation.set(...rot);m.receiveShadow=recv;scene.add(m);return m}
 // floor: 12" vinyl tiles, waxed
 // floor: low-pile gray commercial carpet
-const floorTex=tex(512,512,(g,w)=>{g.fillStyle='#7a7e83';g.fillRect(0,0,w,w);for(let k=0;k<26000;k++){const v=Math.random()*60-30|0;g.fillStyle=`rgba(${110+v},${114+v},${120+v},.55)`;g.fillRect(Math.random()*w,Math.random()*w,1+Math.random()*2,1+Math.random()*2)}
-  for(let k=0;k<40;k++){g.fillStyle=`rgba(0,0,0,${Math.random()*.04})`;g.beginPath();g.arc(Math.random()*w,Math.random()*w,20+Math.random()*60,0,7);g.fill()}},HW/2,(L+24)/4);
+const floorTex=tex(512,512,(g,w)=>{g.fillStyle='#6c625e';g.fillRect(0,0,w,w);for(let k=0;k<30000;k++){const v=Math.random()*70-35|0,r=Math.random()<.2;g.fillStyle=r?`rgba(${120+v},${86+v},${84+v},.6)`:`rgba(${96+v},${92+v},${92+v},.55)`;g.fillRect(Math.random()*w,Math.random()*w,1+Math.random()*2,1+Math.random()*2)}
+  for(let k=0;k<40;k++){g.fillStyle=`rgba(0,0,0,${Math.random()*.035})`;g.beginPath();g.arc(Math.random()*w,Math.random()*w,20+Math.random()*60,0,7);g.fill()}},HW/2,(L+24)/4);
 const floorM=plane(HW*2,L+24,std({map:floorTex,bumpMap:floorTex,bumpScale:.02,roughness:1,metalness:0,envMapIntensity:.15}),[0,0,L/2+2],[-Math.PI/2,0,0]);floorM.renderOrder=-1;
 const strip=(z,d,col,op)=>plane(HW*2,d,new THREE.MeshStandardMaterial({color:col,transparent:op<1,opacity:op,roughness:.35,depthWrite:op>=1}),[0,.01,z],[-Math.PI/2,0,0]);
 strip(MID,NZ*2,0xd8f03c,.38);strip(MID-NZ,.12,0xffffff,1);strip(MID+NZ,.12,0xffffff,1);strip(GL[0],.2,0xffffff,1);strip(GL[1],.2,0xffffff,1);
@@ -312,36 +316,63 @@ function lockerCanvas(col,dark){return(g,w,h)=>{const top=h*.38;
   noise(g,w,h-top,1500,.08);g.fillStyle='#2a2a2a';g.fillRect(0,h-22,w,22)}}
 function lockerMat(col,dark,len){const c=lockerCanvas(col,dark),m=tex(256,1024,c,len/2.4,1);
   return std({map:m,bumpMap:m,bumpScale:.025,roughness:.5,metalness:.25,envMapIntensity:.7})}
-// one canvas = a 4 ft x 4 ft patch of running-bond brick (12" x 4" bricks)
+// one canvas = a 4 ft x 4 ft patch of brick (kept for Casen's Human Wall)
 function brickCanvas(base,vary,mortar){return(g,w,h)=>{g.fillStyle=mortar;g.fillRect(0,0,w,h);noise(g,w,h,4000,.08);
   const rows=12,bw=w/4,bh=h/rows;for(let r=0;r<rows;r++){const off=r%2?bw/2:0;for(let c=-1;c<5;c++){const x=c*bw+off,v=(Math.random()-.5)*vary;
     g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v})`;g.fillRect(x+3,r*bh+3,bw-6,bh-5);
     g.fillStyle='rgba(255,255,255,.07)';g.fillRect(x+3,r*bh+3,bw-6,2);g.fillStyle='rgba(0,0,0,.1)';g.fillRect(x+3,r*bh+bh-4,bw-6,2)}}
   noise(g,w,h,9000,.1)}}
-function brickMat(base,vary,mortar,ft,bump,len=L+24){const m=tex(512,512,brickCanvas(base,vary,mortar),len/4,ft/4);
-  return std({map:m,bumpMap:m,bumpScale:bump,roughness:.85,envMapIntensity:.4})}
-const BRICK_W=brickMat([233,230,222],14,'#bdb8ae',2,.03),BRICK_G=brickMat([92,96,102],16,'#8c9095',CEIL-2,-.03);
+// the real hallway: painted cinder block (16" x 8" blocks). Cream on top, charcoal on the bottom 4 ft, dark rubber baseboard
+function blockCanvas(base,vary,mortar,shine){return(g,w,h)=>{g.fillStyle=mortar;g.fillRect(0,0,w,h);
+  const rows=6,cols=3,bw=w/cols,bh=h/rows;for(let r=0;r<rows;r++){const off=r%2?bw/2:0;for(let c=-1;c<=cols;c++){const x=c*bw+off,v=(Math.random()-.5)*vary;
+    g.fillStyle=`rgb(${base[0]+v},${base[1]+v},${base[2]+v})`;g.fillRect(x+2,r*bh+2,bw-4,bh-4);
+    g.fillStyle=`rgba(255,255,255,${shine})`;g.fillRect(x+2,r*bh+2,bw-4,3);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+2,r*bh+bh-5,bw-4,3)}}
+  // the rough, painted block texture
+  for(let i=0;i<26000;i++){g.fillStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${Math.random()*.09})`;const sz=1+Math.random()*2.5;g.fillRect(Math.random()*w,Math.random()*h,sz,sz)}}}
+const blockTexC=tex(512,512,blockCanvas([231,221,198],8,'#c8b48f',.18),1,1),blockTexD=tex(512,512,blockCanvas([60,58,61],6,'#2c2a2d',.06),1,1);
+function blockMat(t,len,ft,bump){const m=t.clone();m.needsUpdate=true;m.repeat.set(len/4,ft/4);return std({map:m,bumpMap:m,bumpScale:bump,roughness:.78,envMapIntensity:.35})}
+const LOW=4;// height of the dark band, ft
+function wallSeg(x,rotY,zc,len,nearSide){const out=[];
+  out.push(plane(len,LOW,blockMat(blockTexD,len,LOW,.035),[x,LOW/2,zc],[0,rotY,0]));
+  out.push(plane(len,CEIL-LOW,blockMat(blockTexC,len,CEIL-LOW,.03),[x,LOW+(CEIL-LOW)/2,zc],[0,rotY,0]));
+  const along=Math.abs(Math.sin(rotY))>.5,bs=new THREE.Mesh(along?new THREE.BoxGeometry(.05,.33,len):new THREE.BoxGeometry(len,.33,.05),std({color:0x26262a,roughness:.55}));
+  bs.position.set(along?x+Math.sin(rotY)*.025:x,.165,along?zc:zc+Math.cos(rotY)*.025);
+  bs.receiveShadow=true;scene.add(bs);out.push(bs);if(nearSide)out.forEach(m=>nearWall.push(m));return out}
+// middle nook with a door on the +x side (screen-left from your end). The ball can ricochet around in there.
 const nearWall=[];
-for(const s of[-1,1]){const keep=m=>{if(s<0)nearWall.push(m);return m};
-  // brick walls: painted white brick for the bottom 2 ft, darker gray brick up to the ceiling
-  keep(plane(L+24,2,BRICK_W,[s*HW,1,L/2],[0,-s*Math.PI/2,0]));
-  keep(plane(L+24,CEIL-2,BRICK_G,[s*HW,2+(CEIL-2)/2,L/2],[0,-s*Math.PI/2,0]));
-  keep(plane(L+24,.18,new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,.25,.2),toneMapped:false}),[s*(HW-.01),CEIL-.1,L/2],[0,-s*Math.PI/2,0],false));
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.06,.35,L+24),std({color:0x222222,roughness:.6}));base.position.set(s*(HW-.03),.175,L/2+2);base.receiveShadow=true;scene.add(base);keep(base)}
-// poster on the left wall at the neutral zone
-nearWall.push(plane(3.2,4.2,std({roughness:.7,map:tex(256,336,(g,w,h)=>{g.fillStyle='#0d1b2e';g.fillRect(0,0,w,h);g.fillStyle='#d8f03c';g.fillRect(0,0,w,h*.3);
-  g.textAlign='center';g.fillStyle='#0d1b2e';g.font="bold 40px 'Russo One',Impact,sans-serif";g.fillText('ZIPOPOLY',w/2,h*.2);
-  g.fillStyle='#fff';g.font="bold 30px 'Russo One',Impact,sans-serif";g.fillText('OCTOBER',w/2,h*.45);g.fillText('CLASSIC',w/2,h*.56);
-  g.font='bold 19px Rubik,sans-serif';g.fillStyle='#d8f03c';g.fillText('KEEP IT LOW.',w/2,h*.72);g.fillText('KEEP IT FLAT.',w/2,h*.8);g.fillStyle='#ff7b7b';g.fillText("DON'T TOUCH",w/2,h*.88);g.fillText('THE CEILING.',w/2,h*.95)})}),[-HW+.03,6.4,MID],[0,Math.PI/2,0]));
+wallSeg(-HW,Math.PI/2,L/2,L+24,true);
+wallSeg(HW,-Math.PI/2,(NK0+(-12))/2,NK0+12,false);wallSeg(HW,-Math.PI/2,(NK1+L+12)/2,L+12-NK1,false);
+wallSeg(HW+ND,-Math.PI/2,MID,NK1-NK0,false);// back of the nook
+wallSeg(HW+ND/2,0,NK0,ND,false);wallSeg(HW+ND/2,Math.PI,NK1,ND,false);// nook sides
+// the door: gray steel door with a window plus a tall sidelight, like the one by the dance room
+plane(5.2,7.6,std({roughness:.55,metalness:.2,map:tex(276,404,(g,w,h)=>{const s=w/5.2;g.fillStyle='#5f6267';g.fillRect(0,0,w,h);
+  g.fillStyle='#6b6e73';g.fillRect(.35*s,.4*s,3*s,h-.4*s);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(3.35*s,.4*s,3,h);
+  const win=(x,y,ww,hh)=>{const gr=g.createLinearGradient(0,y,0,y+hh);gr.addColorStop(0,'#5a6f96');gr.addColorStop(.55,'#2f4370');gr.addColorStop(1,'#1d2c52');g.fillStyle=gr;g.fillRect(x,y,ww,hh);g.strokeStyle='#4a4d52';g.lineWidth=5;g.strokeRect(x,y,ww,hh);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+4,y+4,ww*.3,hh-8)};
+  win(.75*s,1.6*s,1.5*s,2.6*s);win(3.7*s,.7*s,1.15*s,3.4*s);win(3.7*s,4.5*s,1.15*s,2.6*s);
+  g.fillStyle='#d9ecf7';g.fillRect(3.95*s,1.7*s,.7*s,.95*s);g.fillStyle='#1d2c52';g.font='bold 9px Georgia';g.textAlign='center';g.fillText('WINTER',4.3*s,1.95*s);g.fillText('DANCE',4.3*s,2.15*s);
+  g.fillStyle='#b9bcc0';g.fillRect(2.65*s,3.7*s,.18*s,.5*s);g.fillRect(2.35*s,4.05*s,.48*s,.12*s)},1,1)}),[HW+ND-.02,3.8,MID-.2],[0,-Math.PI/2,0]);
+// darker walk-off carpet in the nook
+plane(ND+1.2,NK1-NK0,std({color:0x3e2f33,roughness:1,map:floorTex.clone()}),[HW+ND/2-.6,.022,MID],[-Math.PI/2,0,0]).material.map.repeat.set(1,2);
+plane(ND,NK1-NK0,std({color:0xe9e7e2,roughness:.95}),[HW+ND/2,CEIL,MID],[Math.PI/2,0,0]);
+// small details from the real hallway: a room plaque and light-switch plates
+plane(1.5,.32,std({roughness:.4,map:tex(256,56,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.fillStyle='#ddd';g.font='bold 20px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('LOCKER ROOM',w/2,h/2)})}),[-HW+.02,5.1,20],[0,Math.PI/2,0]);
+for(const[x,z,r] of[[-HW+.02,14,Math.PI/2],[HW-.02,52,-Math.PI/2]])plane(.3,.45,std({color:0xf2f0ea,roughness:.4}),[x,4.6,z],[0,r,0]);
 // ceiling: acoustic tiles in a metal grid, glowing light panels
-const ceilMat=std({map:tex(256,256,(g,w)=>{g.fillStyle='#e6e8ea';g.fillRect(0,0,w,w);noise(g,w,w,5000,.12);for(let i=0;i<500;i++){g.fillStyle='rgba(80,80,80,.18)';g.fillRect(Math.random()*w,Math.random()*w,2,1)}
-  g.fillStyle='#b9bec4';g.fillRect(0,0,w,5);g.fillRect(0,0,5,w)},HW/1,(L+24)/2),roughness:.95,emissive:0x000000});
+const ceilMat=std({map:tex(256,512,(g,w,h)=>{g.fillStyle='#e9e7e2';g.fillRect(0,0,w,h);noise(g,w,h,7000,.12);for(let i=0;i<900;i++){g.fillStyle='rgba(70,70,70,.22)';g.fillRect(Math.random()*w,Math.random()*h,2,1)}
+  g.fillStyle='#c9c7c0';g.fillRect(0,0,w,4);g.fillRect(0,0,4,h)},HW/1,(L+24)/4),roughness:.95,emissive:0x000000});
 plane(HW*2,L+24,ceilMat,[0,CEIL,L/2],[Math.PI/2,0,0]);
 const glowTex=tex(128,128,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(255,248,230,.55)');gr.addColorStop(1,'rgba(255,248,230,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1);
 for(let z=4;z<L+10;z+=9){
   const gl=plane(4.5,3,new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}),[0,CEIL-.2,z],[Math.PI/2,0,0],false);gl.renderOrder=2}
-// far end: same brick wall, no doors
-plane(HW*2,2,brickMat([233,230,222],14,'#bdb8ae',2,.03,HW*2),[0,1,L+12],[0,Math.PI,0]);plane(HW*2,CEIL-2,brickMat([92,96,102],16,'#8c9095',CEIL-2,-.03,HW*2),[0,2+(CEIL-2)/2,L+12],[0,Math.PI,0]);
+// both ends: cream block wall with brown double doors and an exit sign, like the far end of the real hallway
+function endWall(z,rot){wallSeg(0,rot,z,HW*2+.1,false);
+  plane(4.6,7.2,std({roughness:.6,map:tex(256,400,(g,w,h)=>{g.fillStyle='#3d2a22';g.fillRect(0,0,w,h);g.fillStyle='#5a3b2c';g.fillRect(8,8,w/2-12,h-8);g.fillRect(w/2+4,8,w/2-12,h-8);
+    for(const x of[w*.18,w*.68]){g.fillStyle='#6f8fb0';g.fillRect(x,h*.16,w*.14,h*.38);g.strokeStyle='#222';g.lineWidth=3;g.strokeRect(x,h*.16,w*.14,h*.38)}
+    g.fillStyle='#e87a5a';g.fillRect(w*.08,h*.2,w*.08,h*.12);g.fillStyle='#b8c4d4';g.fillRect(w*.83,h*.22,w*.09,h*.12);
+    g.fillStyle='#9aa0a6';g.fillRect(w/2-3,8,6,h)})}),[0,3.6,z+(rot?-.03:.03)],[0,rot,0]);
+  const ex=plane(1.3,.55,new THREE.MeshBasicMaterial({map:tex(128,54,(g,w,h)=>{g.fillStyle='#0b3a12';g.fillRect(0,0,w,h);g.fillStyle='#4dff6a';g.font='bold 30px Rubik,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('EXIT',w/2,h/2+2)}),toneMapped:false}),[0,8.3,z+(rot===Math.PI?-.05:.05)],[0,rot,0],false)}
+endWall(L+12,Math.PI);endWall(-12,0);
+
 
 // players: rounded limbs, sleeves, shorts and shoes; all cast shadows
 const TEAM=[0x2f80ff,0xff4d4d],SHORTS=[0x1b2f57,0x4a1a1a];
@@ -357,6 +388,7 @@ function jerseyTex(col,num,trim,graphic){return tex(512,256,(g,w,h)=>{g.fillStyl
   if(graphic==='racing'){const y0=h*.3,sq=12;for(let r=0;r<3;r++)for(let x=w*.36;x<w*.64;x+=sq){g.fillStyle=((x/sq|0)+r)%2?'#fff':'#111';g.fillRect(x,y0+r*sq,sq,sq)}
     g.fillStyle='#e8352a';g.fillRect(w*.38,y0+44,w*.24,10);g.fillStyle='#f2c230';g.fillRect(w*.38,y0+58,w*.24,6);
     g.font="italic bold 30px 'Russo One',Impact,sans-serif";g.fillStyle='#fff';g.textAlign='center';g.fillText('RACING',w*.5,y0+92)}
+  else if(graphic==='jesus'){g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font="bold 34px Georgia,serif";g.fillText('JESUS',w*.5,h*.36);g.font="italic 26px Georgia,serif";g.fillText('loves you',w*.5,h*.52);g.fillStyle='rgba(255,255,255,.85)';g.fillRect(w*.5-2,h*.6,4,26);g.fillRect(w*.5-10,h*.65,20,4)}
   else if(graphic==='utah'){g.font="bold 64px Georgia,serif";g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('UTAH',w*.5,h*.5)}
   const sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,'rgba(255,255,255,.06)');sh.addColorStop(.6,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=sh;g.fillRect(0,0,w,h)})}
 const clothTex=tex(128,128,(g,w)=>{g.fillStyle='#808080';g.fillRect(0,0,w,w);for(let y=0;y<w;y+=2)for(let x=0;x<w;x+=2){const v=110+Math.random()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,1+(x+y)%2,1)}},6,6,false);
@@ -493,26 +525,6 @@ const lockerDoor=tex(128,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);
   const diff=new THREE.MeshBasicMaterial({color:new THREE.Color(4.2,4.05,3.7),toneMapped:false});
   for(let z=4;z<L+10;z+=9){const f=new THREE.Mesh(fx,frame);f.position.set(0,CEIL-.09,z);scene.add(f);
     const d=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.15),diff);d.rotation.x=Math.PI/2;d.position.set(0,CEIL-.185,z);scene.add(d)}}
-// wall clock showing the real time
-const clockC=document.createElement('canvas');clockC.width=clockC.height=256;const clockT=new THREE.CanvasTexture(clockC);clockT.encoding=THREE.sRGBEncoding;
-function drawClock(){const g=clockC.getContext('2d'),c=128,n=new Date();g.fillStyle='#fafafa';g.beginPath();g.arc(c,c,124,0,7);g.fill();g.lineWidth=12;g.strokeStyle='#222';g.stroke();
-  g.fillStyle='#222';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.fillRect(c+Math.sin(a)*100-3,c-Math.cos(a)*100-8,6,16)}
-  const hand=(a,l,wd)=>{g.lineWidth=wd;g.lineCap='round';g.beginPath();g.moveTo(c,c);g.lineTo(c+Math.sin(a)*l,c-Math.cos(a)*l);g.stroke()};
-  hand((n.getHours()%12+n.getMinutes()/60)/12*Math.PI*2,58,10);hand(n.getMinutes()/60*Math.PI*2,88,7);g.fillStyle='#d33';g.beginPath();g.arc(c,c,8,0,7);g.fill();clockT.needsUpdate=true}
-drawClock();setInterval(drawClock,30000);
-{const ck=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.14,40),[std({color:0x222222,roughness:.4}),std({map:clockT,roughness:.3}),std({color:0x222222})]);
-  ck.rotation.z=Math.PI/2;ck.rotation.y=Math.PI;ck.position.set(HW-.1,8.1,30);scene.add(ck)}
-// drinking fountain, trash can, bulletin board
-{const steel=std({color:0xc9ccd0,roughness:.25,metalness:.9,envMapIntensity:1.2});
-  const ft=new THREE.Mesh(new THREE.BoxGeometry(.75,.9,1.6),steel);ft.position.set(-HW+.38,3.1,27);ft.castShadow=ft.receiveShadow=true;scene.add(ft);nearWall.push(ft);
-  const bowl=new THREE.Mesh(new THREE.BoxGeometry(.5,.1,1.2),std({color:0x9aa0a6,roughness:.2,metalness:.9}));bowl.position.set(-HW+.4,3.56,27);scene.add(bowl);nearWall.push(bowl);
-  const can=new THREE.Mesh(new THREE.CylinderGeometry(.62,.55,2.4,24,1,true),std({color:0x3b5c7a,roughness:.55,side:THREE.DoubleSide}));can.position.set(HW-.68,1.2,46);can.castShadow=can.receiveShadow=true;scene.add(can);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.62,.05,8,24),std({color:0x2a3f55}));rim.rotation.x=Math.PI/2;rim.position.set(HW-.68,2.4,46);scene.add(rim);
-  const board=plane(4.5,2.6,std({roughness:.95,map:tex(512,300,(g,w,h)=>{g.fillStyle='#b98a55';g.fillRect(0,0,w,h);noise(g,w,h,9000,.25);
-    const notes=[['#fff','SIGN UP'],['#ffe680','CLUBS'],['#a8e6ff','TRYOUTS'],['#ffb3c7','DANCE'],['#d8f03c','ZIPOPOLY']];
-    notes.forEach(([c,t],i)=>{const x=20+i*96,y=30+(i%2)*90;g.save();g.translate(x+40,y+60);g.rotate((Math.random()-.5)*.15);g.fillStyle=c;g.fillRect(-40,-55,84,110);
-      g.fillStyle='#333';g.font='bold 14px Rubik,sans-serif';g.textAlign='center';g.fillText(t,2,-30);for(let k=0;k<5;k++)g.fillRect(-28,-12+k*12,60,3);g.fillStyle='#d33';g.beginPath();g.arc(2,-50,5,0,7);g.fill();g.restore()});
-    g.lineWidth=14;g.strokeStyle='#7a5a35';g.strokeRect(0,0,w,h)})}),[HW-.04,6.6,47.5],[0,-Math.PI/2,0])}
 // floating dust in the light
 const dust=(()=>{const n=420,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()*2-1)*HW;pos[i*3+1]=Math.random()*CEIL;pos[i*3+2]=Math.random()*(L+10)-4}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -690,6 +702,19 @@ defAbility('Tyler',{passive:true,noPop:true,desc:'Never pops it up: smacks every
   always(c){if(M.phase==='point'||M.phase==='serve')c.s.n=0},
   postHit(c,h){if(h.shot.pop)return;if(h.q>.55){c.s.n=Math.min(5,(c.s.n||0)+1)}else c.s.n=0;const m=1+.2*(c.s.n||0)+(c.ball.last!==c.p.team?.12:0);h.v.vx*=m;h.v.vz*=m;
     if(c.s.n>=2)c.fx(`×${(1+.2*c.s.n).toFixed(1)} SPEED`,'#ffb36b')}});
+
+// Kade: "Thundering Boom" (next forehand is really fast and really hard to time) · passive "While they're out partying": slowly gets better as the match goes on
+defAbility('Kade',{label:'Thundering Boom',desc:'Arms his giant forehand: his next real hit is a thunderbolt, about 45% faster, with a late wobble that makes it really hard to time. Passive, "While they\'re out partying": he slowly gets better every few points as the match goes on.',
+  dur:10,
+  always(c){const p=c.p,n=M.pn||0,lv=Math.min(5,Math.floor(n/3));if(lv!==c.s.lv){if(c.s.lv!=null&&lv>c.s.lv&&!p.ai)c.fx(`Kade warming up ×${lv}`,'#7cff6b');c.s.lv=lv}
+    p.st2=lv?Object.fromEntries(Object.entries(p.st||NO_ST).map(([k,v])=>[k,clamp(v+(['con','rct','pow','acc'].includes(k)?.1*lv:0),-1,1)])):null},
+  start(c){c.fx('⚡ THUNDERING BOOM ARMED','#ffe14d');c.tone('sawtooth',90,50,.4,.12);c.burst(0xffe14d,24,6);const T=c.THREE;c.s.lt=new T.PointLight(0xfff1a0,0,18,1.5);scene.add(c.s.lt)},
+  update(c,dt){const p=c.p;c.s.lt.position.set(p.x,4,p.z);c.s.lt.intensity=1.2+Math.sin(performance.now()/60)*.8*(Math.random()<.1?2:1);
+    if(c.s.bolt){c.s.bt=(c.s.bt||0)+dt;const b=c.ball;if(c.s.bt>.12&&!c.s.wob){c.s.wob=1;b.vx+=(Math.random()<.5?-1:1)*(5+Math.random()*4);b.vy+=Math.random()*3-1.5}if(c.s.bt>.6&&p.act2)p.act2.t=p.act2.dur}},
+  postHit(c,h){if(h.shot.pop||c.s.bolt)return;h.v.vx*=1.45;h.v.vz*=1.45;h.v.vy=Math.min(h.v.vy,2);c.s.bolt=1;c.s.bt=0;
+    c.fx('THUNDERING BOOM!','#ffe14d');c.shake(.7);c.tone('sawtooth',60,30,.7,.25);c.tone('square',1200,200,.15,.08);c.burst(0xfff1a0,50,12);
+    others(c.p,o=>o.react=(o.react||0)+(o.ai?.28:0))},
+  end(c){scene.remove(c.s.lt);c.s.bolt=0;c.s.wob=0}});
 
 // Casen: "I become a wall" · strengths quick reflexes, very clutch · signature: clutch up when down
 const wallMat=(()=>{const m=tex(512,512,brickCanvas([150,70,56],22,'#c9bfae'),1.2,1.6);return std({map:m,bumpMap:m,bumpScale:.03,roughness:.9})})();
@@ -988,7 +1013,8 @@ function step(dt){
   for(const p of M.P){const[tvx,tvz]=brain(p,dt);
     if(M.phase==='serve'&&p===srvP()){p.vx=p.vz=0}else{const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a)}
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=G*1.1*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
-    p.x=clamp(p.x,-HW+.6,HW-.6);
+    if(p.x>HW-.6)p.z=clamp(p.z,NK0+.6,NK1-.6);
+    p.x=clamp(p.x,-HW+.6,p.z>NK0+.6&&p.z<NK1-.6?HW+ND-.6:HW-.6);
     const lim=M.phase==='serve'?[[.4,MID-NZ],[MID+NZ,L-.4]]:[[.4,MID+NZ],[MID-NZ,L-.4]];p.z=clamp(p.z,lim[p.team][0],lim[p.team][1]);
     p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt;p.dash=(p.dash||0)-dt;p.dashCd=(p.dashCd||0)-dt}
   abilityStep(dt);

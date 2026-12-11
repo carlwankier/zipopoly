@@ -14,7 +14,7 @@ build something else that night and add the question to "Open questions" below.
 - Trick-shot challenges (6, 10 balls each) with an online leaderboard (Supabase zipo_scores via zipo_score_add / zipo_score_top), instant replays of big moments (toggle in menu), and a Career screen (XP, levels, titles, ball-trail unlocks, head-to-head).
 - Serves use the power meter and are fast; they take skill.
 - Your player can miss: whiffs on fast balls (more for lower tiers), swinging at air, timing-based mishits.
-- Hallway: 12-inch bricks, white for the bottom 2 ft, darker gray up to the ceiling, gray carpet, no doors.
+- Hallway (from Carl's photos, Dec 11; replaces the earlier brick look): painted 16x8 cinder block, cream on top, charcoal on the bottom 4 ft, dark baseboard, brownish-gray carpet, 2x4 drop-ceiling tiles with flat fluorescent panels, brown double doors + EXIT sign at each end. A door nook in the middle on the +x side (6 ft wide, 3 ft deep) with a gray door + sidelight and a darker walk-off mat; the ball ricochets around in it and players can step into it.
 - Players wear the clothes from their form — no jerseys or numbers. A small team-color wristband is fine.
 - Tiers are set by Carl only. Never change a player's tier/rating without Carl saying so.
 - Players with forms have custom powers and animations (Beckham kicks everything, Everett's Tuff Music, etc.). Don't remove or weaken them.
@@ -44,5 +44,6 @@ build something else that night and add the question to "Open questions" below.
 ## Answers from Carl
 
 ## Nightly log
+- 2026-12-11 (with Carl): Pro controls, shot types, AI tells, challenges + leaderboard, replays, career, Kade's player (Thundering Boom + gets better as the match goes on), hallway rebuilt from photos with the middle door nook.
 - 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.
 - 2026-12-11: Match stats: live rally counter in the score bar, "N-shot rally" + ACE! call-outs, and an end-of-match stats table (points by type, aces, perfect shots, spikes, longest rally, your whiffs).
