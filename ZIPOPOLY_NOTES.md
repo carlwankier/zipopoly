@@ -22,6 +22,7 @@ build something else that night and add the question to "Open questions" below.
 - Tiers are set by Carl only. Never change a player's tier/rating without Carl saying so.
 - Players with forms have custom powers and animations (Beckham kicks everything, Everett's Tuff Music, etc.). Don't remove or weaken them.
 - Doubles mode: 2v2, partner sets and calls, no double hits, rotating serve.
+- Ball feel (Dec 12): the ball spins as it travels, squashes on every impact (floor, walls, hits), kicks up a little carpet dust/wall puff, leaves fading scuff marks on the block walls, and ceiling hits shake loose tile dust. Bounce/wall sounds now scale with impact speed and have a carpet-thud / block-knock layer. Visual only: physics and rules unchanged.
 
 ## Official Rulebook v2.0 (Carl's)
 1. 75-ft hallway, ~10 ft ceiling, tennis ball. Goal: ball fully exits the opponent's end. Singles and doubles.
@@ -43,6 +44,7 @@ build something else that night and add the question to "Open questions" below.
 - In real games, how often does the ball get hit off the side walls on purpose, and is there a favorite trick shot?
 - Any trash talk lines, celebrations, or nicknames friends use that the game could show?
 - In real games, does a serve that's never touched by the other side count as an "ace"? Is there a name you use for it?
+- Does the real hallway get tennis-ball marks on the walls? Should the game keep scuffs for the whole match (a 'battle-scarred' hallway) instead of fading them after a few seconds?
 
 ## Answers from Carl
 
@@ -51,3 +53,4 @@ build something else that night and add the question to "Open questions" below.
 - 2026-12-11 (Carl approved all disputes): Nathan B→A, Kade C→B, Everett C→B, Carter NR→D. Ranks (and so in-game skill) unchanged.
 - 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.
 - 2026-12-11: Match stats: live rally counter in the score bar, "N-shot rally" + ACE! call-outs, and an end-of-match stats table (points by type, aces, perfect shots, spikes, longest rally, your whiffs).
+- 2026-12-12: Ball juice: spin, squash & stretch on impacts, carpet dust and wall puffs, fading scuff marks on the walls, ceiling-tile dust, and impact-speed bounce/wall sounds (carpet thud, block knock).

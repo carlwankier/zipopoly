@@ -238,14 +238,18 @@ applyProfiles();
 
 // ---------- sound + haptics ----------
 let AC=null;
-function sfx(k,v=.5){if(typeof M!=='undefined'&&M&&M.online&&M.online.role==='host')NETOB.push(['s',k,v]);if(!cfg.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+function sfx(k,v=.5){if(typeof M!=='undefined'&&M&&M.online&&M.online.role==='host')NETOB.push(['s',k,v]);if(k==='hit'&&JU.q.length<8)JU.q.push(['h',v]);if(!cfg.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
-  const P={hit:['square',420+420*v,.07,.12],bounce:['sine',150,.09,.22],wall:['sine',220,.06,.15],ceil:['sawtooth',150,.55,.14],point:['triangle',620,.3,.16],win:['triangle',784,.7,.16],whiff:['sine',260,.07,.07]}[k];
+  const sv=k==='bounce'||k==='wall'?.4+.9*v:1,P={hit:['square',420+420*v,.07,.12],bounce:['sine',150,.09,.22*sv],wall:['sine',220,.06,.15*sv],ceil:['sawtooth',150,.55,.14],point:['triangle',620,.3,.16],win:['triangle',784,.7,.16],whiff:['sine',260,.07,.07]}[k];
   o.type=P[0];o.frequency.setValueAtTime(P[1],t);
   if(k==='point'||k==='win')o.frequency.setValueAtTime(P[1]*1.5,t+P[2]*.45);
   if(k==='win')o.frequency.setValueAtTime(P[1]*2,t+P[2]*.75);
   if(k==='ceil')o.frequency.linearRampToValueAtTime(70,t+P[2]);
-  g.gain.setValueAtTime(P[3],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
+  g.gain.setValueAtTime(P[3],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.start(t);o.stop(t+P[2]+.02);
+  if(k==='bounce'||k==='wall'||k==='hit'){// a short filtered-noise layer: soft thud on carpet, dry knock on cinder block, felt 'pock' off a hand
+    const n=AC.createBufferSource(),f=AC.createBiquadFilter(),ng=AC.createGain(),d=k==='bounce'?.09:.05;n.buffer=noiseBuf();
+    f.type=k==='bounce'?'lowpass':'bandpass';f.frequency.value=k==='bounce'?380+500*v:k==='wall'?1500+900*v:2600+1400*v;f.Q.value=k==='bounce'?.7:1.4;
+    ng.gain.setValueAtTime((k==='hit'?.22:.3)*(.35+v),t);ng.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f);f.connect(ng);ng.connect(AC.destination);n.start(t,Math.random()*.8,d+.02)}}catch(e){}}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // ---------- ball physics (x = across, y = height, z = down the hallway) ----------
@@ -599,6 +603,36 @@ function burst(x,y,z,col,n=24,spd=9){const geo=new THREE.SphereGeometry(.07,6,4)
     m.userData={v:new THREE.Vector3(r*Math.cos(a),u,r*Math.sin(a)).multiplyScalar(spd*(.4+Math.random()*.6)),life:.7+Math.random()*.5,t:0};scene.add(m);PARTS.push(m)}}
 function partStep(dt){for(let i=PARTS.length-1;i>=0;i--){const m=PARTS[i],d=m.userData;d.t+=dt;d.v.y-=14*dt;m.position.addScaledVector(d.v,dt);m.material.opacity=Math.max(0,1-d.t/d.life);
   if(d.t>d.life){scene.remove(m);m.material.dispose();PARTS.splice(i,1)}}}
+// ---- ball juice: spin, squash & stretch, carpet puffs, wall scuffs. Physics reports impacts with bump(); hits come through sfx('hit') so online guests get them too ----
+const JU={pp:null,pv:new THREE.Vector3(),sq:0,sqT:9,sqN:new THREE.Vector3(0,1,0),spin:new THREE.Quaternion(),q:[],ceil:0},
+  _q=new THREE.Quaternion(),_v=new THREE.Vector3(),_v2=new THREE.Vector3(),_m=new THREE.Matrix4(),_m2=new THREE.Matrix4(),_up=new THREE.Vector3(0,1,0);
+const puffTex=tex(64,64,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.45,'rgba(255,255,255,.25)');gr.addColorStop(.7,'rgba(255,255,255,.7)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1,false);
+const PUFFS=[...Array(6)].map(()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.32,20),new THREE.MeshBasicMaterial({map:puffTex,color:0xcfc6b4,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));m.visible=false;m.userData={t:9,k:1};scene.add(m);return m});
+const scuffTex=tex(64,64,(g,w)=>{const gr=g.createRadialGradient(w/2,w/2,0,w/2,w/2,w/2);gr.addColorStop(0,'rgba(92,96,62,.9)');gr.addColorStop(.35,'rgba(96,98,72,.55)');gr.addColorStop(1,'rgba(100,100,90,0)');g.fillStyle=gr;g.fillRect(0,0,w,w)},1,1,false);
+const SCUFFS=[...Array(10)].map(()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(.17,16),new THREE.MeshBasicMaterial({map:scuffTex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;m.userData={t:99};scene.add(m);return m});
+let puffI=0,scuffI=0;
+function puff(x,y,z,n,col,k){const m=PUFFS[puffI++%PUFFS.length];m.position.set(x+n.x*.03,y+n.y*.03,z+n.z*.03);m.lookAt(x+n.x,y+n.y,z+n.z);m.material.color.setHex(col);m.userData={t:0,k};m.visible=true}
+function scuff(x,y,z,nx,nz,k){const m=SCUFFS[scuffI++%SCUFFS.length];m.position.set(x+nx*.015,y,z+nz*.015);m.lookAt(x+nx,y,z+nz);m.rotateZ(Math.random()*6.3);m.scale.set(.7+k*.8,(.7+k*.8)*(.55+Math.random()*.4),1);m.userData={t:0,o:.16+.26*k};m.visible=true}
+function squash(n,k){JU.sq=Math.min(.42,k);JU.sqT=0;JU.sqN.copy(n).normalize()}
+// called right after phys() on the real ball: which surface it hit, where, and how hard
+function bump(b,ev,pvx,pvy,pvz){if(JU.q.length<8)JU.q.push(ev===1?[1,b.x,b.z,Math.min(1,-pvy/38)]:Math.sign(b.vx)!==Math.sign(pvx)&&Math.abs(pvx)>.5?[3,b.x-Math.sign(b.vx)*BR,b.y,b.z,Math.sign(b.vx),0,Math.min(1,Math.abs(pvx)/45)]:[3,b.x,b.y,b.z-Math.sign(b.vz)*BR,0,Math.sign(b.vz),Math.min(1,Math.abs(pvz)/45)])}
+function juice(dt){if(dt<=1e-4)return;const p=ballM.position,b=M&&M.ball,hs=HQ();
+  if(!JU.pp)JU.pp=p.clone();_v.copy(p).sub(JU.pp).divideScalar(dt);const jump=p.distanceTo(JU.pp)>4;JU.pp.copy(p);
+  for(const e of JU.q.splice(0)){if(!M)break;
+    if(e[0]===1){if(e[3]<.12)continue;squash(_up,.1+.3*e[3]);if(e[3]>.2)puff(e[1],.02,e[2],_up,0xcfc6b4,.6+e[3]);if(hs&&e[3]>.7)burst(e[1],.1,e[2],0xbdb3a0,5,2.5)}
+    else if(e[0]===3){const k=e[6];if(k<.08)continue;_v2.set(e[4],0,e[5]);squash(_v2,.12+.3*k);puff(e[1],e[2],e[3],_v2,0xe6e0d0,.5+k);if(k>.25)scuff(e[1],e[2],e[3],e[4],e[5],k)}
+    else if(e[0]==='h'&&b){_v2.set(b.vx,b.vy,b.vz);if(_v2.lengthSq()>1)squash(_v2,.12+.25*e[1])}}
+  // ceiling: tiles shed a little dust
+  if(M&&b&&p.y-.12>CEIL-BR-.15&&!JU.ceil){JU.ceil=1;burst(p.x,CEIL-.15,p.z,0xd9d4c8,hs?14:6,2.5)}if(p.y<CEIL-1)JU.ceil=0;
+  // spin: roll with the ball's motion along the floor / through the air
+  const h=jump||(b&&(b.held||M.phase==='serve'))?0:Math.hypot(_v.x,_v.z);if(h>.3){_v2.set(_v.z,0,-_v.x).normalize();_q.setFromAxisAngle(_v2,Math.min(h,60)/.24*dt*.5);JU.spin.premultiply(_q)}
+  // squash with a little wobble, along the impact normal
+  JU.sqT+=dt;const s=JU.sq*Math.exp(-JU.sqT*16)*Math.cos(JU.sqT*38),bs=ballM.scale.x;
+  _q.setFromUnitVectors(_up,JU.sqN);_m.makeRotationFromQuaternion(_q);_m2.makeScale(bs*(1+s*.5),bs*(1-s),bs*(1+s*.5));_m.multiply(_m2);_m2.makeRotationFromQuaternion(_q.invert());_m.multiply(_m2);
+  _m2.makeRotationFromQuaternion(JU.spin);_m.multiply(_m2);_m.setPosition(p);ballM.matrix.copy(_m);ballM.matrixWorldNeedsUpdate=true;
+  for(const m of PUFFS){const d=m.userData;if(!m.visible)continue;d.t+=dt;const f=d.t/.4;if(f>=1){m.visible=false;continue}m.scale.setScalar(1+2.2*d.k*Math.sqrt(f));m.material.opacity=.75*(1-f)*(1-f)}
+  for(const m of SCUFFS){const d=m.userData;if(!m.visible)continue;d.t+=dt;if(d.t>7){m.visible=false;continue}m.material.opacity=d.o*Math.min(1,(7-d.t)/2.5)}}
+ballM.matrixAutoUpdate=false;
 function actx(p){if(p._c)return p._c;const c={p,s:{},THREE,
   get m(){return models[M.P.indexOf(p)]},get M(){return M},get ball(){return M.ball},get opps(){return OPP(p)},get opp(){const os=OPP(p);return os.find(o=>!o.ai)||os[0]},get t(){return p.act2?p.act2.t:0},
   fx:(t,col)=>fx(t,col),tone,mat:(hex,o={})=>std(Object.assign({color:hex,roughness:.6},o)),shake:a=>{M.shake=Math.max(M.shake||0,a)},
@@ -1075,7 +1109,7 @@ function applySnap(m,events){const b=M.ball;[b.x,b.y,b.z,b.vx,b.vy,b.vz,b.last,b
   paintHud();
   if(events)for(const e of m.ev||[]){if(e[0]==='f')fx(e[1],e[2]);else if(e[0]==='t')toast(e[1],e[2],e[3],e[4]);else if(e[0]==='s')sfx(e[1],e[2])}
   if(m.ph==='over'&&m.w!=null&&!NET.ended){NET.ended=true;M.win=m.w;setTimeout(guestResult,900)}}
-function guestStep(dt){if(!M||!NET.snap)return;const b=M.ball;if(!b.held&&M.phase==='rally')phys(b,dt);
+function guestStep(dt){if(!M||!NET.snap)return;const b=M.ball;if(!b.held&&M.phase==='rally'){const pvx=b.vx,pvy=b.vy,pvz=b.vz,ev=phys(b,dt);if(ev===1||ev===3)bump(b,ev,pvx,pvy,pvz)}
   for(const p of M.P){if(p.tx==null)continue;const k=Math.min(1,dt*14);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.z+=(p.tz-p.z)*k}
   const me=M.P[0],sm=$('#smeter'),mine=M.phase==='serve'&&M.server===me.team;sm.hidden=!mine;if(mine)sm.querySelector('i').style.left=(meterAt(guestT())*100).toFixed(1)+'%';
   if(M.phase==='serve'&&!b.held){}if(M.phase==='serve'){const sv=M.P.find(p=>p.team===M.server);if(sv){b.x=sv.x+.6*sv.dir;b.z=sv.z+sv.dir*.9;b.y=2.6+Math.sin(guestT()*5)*.15}}
@@ -1177,9 +1211,9 @@ function step(dt){
   if(M.phase==='serve'){const s=srvP();b.x=s.x+.6*s.dir;b.z=s.z+s.dir*.9;b.y=2.6+Math.sin(M.t*5)*.15;return}
   {const me=M.P[0];if(!PRO()&&M.phase==='rally'&&!M.slow&&!b.held&&(M.dbl?M.tk[0]===me&&(b.last!==0||(b.hits===1&&b.lastP!==me)):b.last!==0)&&me.swing<=0&&me.cool<=0&&sweetD(me)<1.3*(1+.15*ST(me).rct)){if(Math.random()<humanMiss(me)){whiff(me,Math.hypot(b.vx,b.vz)>45?'Too fast!':'Whiff!');me.cool=.7}else{me.shot=me.cab&&me.cab.noPop&&b.last!==0?aimShot(M.call??openSide()??0,me):{slow:1};M.call=null;me.swing=.45;me.bestD=9}}}
   for(const p of M.P){swingStep(p,dt);if(M.phase!=='rally')return}
-  const ev=phys(b,dt);
-  if(ev===1){sfx('bounce');if(M.slow){M.slow.b++;fx(M.slow.b===1?'1 bounce':M.slow.b+' bounces','#fff')}if(b.serving&&(M.server?b.z>MID:b.z<MID)){b.sb++;if(b.sb>1)return point(1-M.server,'serve')}}
-  if(ev===3)sfx('wall');
+  const pvx=b.vx,pvy=b.vy,pvz=b.vz,ev=phys(b,dt);if(ev===1||ev===3)bump(b,ev,pvx,pvy,pvz);
+  if(ev===1){sfx('bounce',clamp(Math.abs(b.vy)/REST/40,.1,1));if(M.slow){M.slow.b++;fx(M.slow.b===1?'1 bounce':M.slow.b+' bounces','#fff')}if(b.serving&&(M.server?b.z>MID:b.z<MID)){b.sb++;if(b.sb>1)return point(1-M.server,'serve')}}
+  if(ev===3)sfx('wall',clamp(Math.hypot(b.vx,b.vz)/60,.1,1));
   if(M.chal)chalTrack(ev);
   if(ev===2)return point(1-b.last,'ceil');
   if(b.serving&&(M.server?b.z<MID:b.z>MID)){if(b.sb!==1)return point(1-M.server,'serve');b.serving=0}
@@ -1420,7 +1454,7 @@ function render(dt){
     aimLine.visible=false;paintPad();
   }else{ring.visible=aimLine.visible=target.visible=laneM.visible=false;trail.forEach(m=>m.visible=false);ballM.position.set(Math.sin(performance.now()/700)*2,Math.abs(Math.sin(performance.now()/400))*3+.1,20)}
   dust.rotation.y=Math.sin(performance.now()/9000)*.004;dust.position.y=Math.sin(performance.now()/4000)*.15;
-  partStep(dt);R.shadowMap.needsUpdate=true;
+  juice(dt);partStep(dt);R.shadowMap.needsUpdate=true;
   if(composer&&HQ()){finalPass.uniforms.t.value=performance.now()%1000;composer.render()}else R.render(scene,cam);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').classList.remove('on')}
   if(fxT>0){fxT-=dt;if(fxT<=0)$('#fx').classList.remove('on')}}
@@ -1613,7 +1647,7 @@ ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[
 pbtn.addEventListener('click',pause);
 $('#abtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!M)return;if(M.online&&M.online.role==='guest'){NET.send({k:'act'});return}if(!M.paused||M.online)activate(M.P[0])});
 window.ZIPO={defAbility,THREE};
-window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot,dash};window.__TUT=TUT;
+window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot,dash};window.__TUT=TUT;window.__J={JU,PUFFS,SCUFFS,ballM,cfg};
 homeScr();
 loadProfiles().then(ok=>{if(ok&&!M&&!ui.hidden&&ui.querySelector('[data-a=ladder]'))homeScr()});
 }
