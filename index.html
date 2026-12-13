@@ -1214,8 +1214,10 @@ function step(dt){
   for(const p of M.P){const[tvx,tvz]=brain(p,dt);
     if(M.phase==='serve'&&p===srvP()){p.vx=p.vz=0}else{const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a)}
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=G*1.1*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
-    if(p.x>HW-.6)p.z=clamp(p.z,NK0+.6,NK1-.6);
-    p.x=clamp(p.x,-HW+.6,p.z>NK0+.6&&p.z<NK1-.6?HW+ND-.6:HW-.6);
+    // door nook: you can only step in through its opening. Running into the wall next to it just stops you (it used to teleport you into the nook)
+    {const px=p.x-p.vx*dt,inZ=p.z>=NK0+.6&&p.z<=NK1-.6;
+     if(p.x>HW-.6&&!inZ){if(px<=HW-.6+1e-3)p.x=HW-.6;else p.z=clamp(p.z,NK0+.6,NK1-.6)}}
+    p.x=clamp(p.x,-HW+.6,p.z>=NK0+.6&&p.z<=NK1-.6?HW+ND-.6:HW-.6);
     const lim=M.phase==='serve'?[[.4,MID-NZ],[MID+NZ,L-.4]]:[[.4,MID+NZ],[MID-NZ,L-.4]];p.z=clamp(p.z,lim[p.team][0],lim[p.team][1]);
     p.anim+=Math.hypot(p.vx,p.vz)*dt*1.3;p.cool-=dt;p.swingVis-=dt;p.dash=(p.dash||0)-dt;p.dashCd=(p.dashCd||0)-dt}
   abilityStep(dt);
