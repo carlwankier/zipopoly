@@ -36,6 +36,8 @@ html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;color:var(
 @media(max-width:560px){#hud{grid-template-columns:1fr 1fr}#mid{grid-column:1/-1;grid-row:2}}
 #mid{text-align:center;font:600 12px Rubik,sans-serif;color:var(--mute);white-space:nowrap}
 #mid b{display:block;color:var(--ink);font-size:14px}
+#mid em{display:inline-block;font:800 11px Rubik,sans-serif;font-style:normal;letter-spacing:.5px;color:#0d1b2e;background:#ffd23f;padding:1px 7px;border-radius:999px;margin-right:5px;animation:pulse .5s infinite alternate}#mid em.t0{background:#5ea2ff}#mid em.t1{background:#ff6b6b}
+#press{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 18px var(--pc,#ffd23f)}
 #pause{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font:800 14px Rubik,sans-serif}
 #pause[hidden]{display:none}
 #toast{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);background:rgba(13,27,46,.92);border-top:4px solid var(--ball);border-radius:14px;padding:10px 22px 12px;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;max-width:92vw}
@@ -102,6 +104,7 @@ body.rp #cv{filter:saturate(.85) contrast(1.05)}
 #ctlhelp{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;padding:0 18px;pointer-events:none;font:700 12px Rubik,sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 4px #000}
 #ctlhelp[hidden]{display:none}
 </style>
+<div id="press"></div>
 <div id="hud" hidden>
   <div class="sc l"><b id="s0">0</b><div><span id="n0">Carl</span><div class="pips" id="p0"></div></div></div>
   <div id="mid"></div>
@@ -839,7 +842,7 @@ function setupServe(){M.phase='serve';M.t=0;M.sid=(M.sid||0)+1;Object.assign(M.b
     p.z=p===srvP()?(p.team?GL[1]+1.4:GL[0]-1.4):homeZ(p);p.x=p===srvP()?0:laneX(p)}
   M.tk=[null,null];M.st.rl=0;M.rec=[];
   M.chk=null;
-  M.trail=[];paintHud();hintText();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
+  M.trail=[];paintHud();hintText();pressCall();{const z=szFor(M.P[0]);const e=$('#smeter b');e.style.left=(z[0]*100)+'%';e.style.width=((z[1]-z[0])*100)+'%'}}
 function inSide(p,z){return p.team?z>=MID-NZ:z<=MID+NZ}
 function inReach(p){const b=M.ball,ex=(AB(p)==='reach'?.5:0)+(MD(p,'reach')-1)*3+(!p.ai&&PRO()?.6:0);return Math.hypot(b.x-p.x,b.z-p.z)<=2.6+ex&&b.y>=p.y-.3&&b.y<=p.y+7.6*(p.hs||1)+ex}
 function clutchOn(p){if(!M||AB(p)!=='clutch')return false;const o=1-p.team,s=M.score;return s[o]>=4&&s[o]>s[p.team]}
@@ -1005,12 +1008,23 @@ function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.cha
   const St=M.st,rl=St.rl+1;const ace=!St.rl&&team===M.server&&(why==='exit'||why==='dead'),k=ace?'ace':why;St.w[team][k]=(St.w[team][k]||0)+1;St.best=Math.max(St.best,rl);if(ace)T=['ACE!',`${W} served a winner`];
   {const kd=lp&&lp.lastKind,big=why==='check'?'Body check':ace?'Ace':rl>=9?rl+'-shot rally':why==='exit'&&lp&&lp.team===team?(kd==='spike'?'Spike winner':kd==='sail'?'Sail winner':kd==='bank'?'Bank-shot winner':lp.act2?'Power play':''):'';
    M.rpWhy=big&&cfg.rp!==false&&!M.chal&&!M.online&&(M.pn||0)-(M.rpAt??-9)>=2?(lp&&lp.team===team?lp.name+': ':'')+big:null;if(M.rpWhy)M.rpAt=M.pn||0;M.pn=(M.pn||0)+1}
-  M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;TP(lo).forEach(p=>gainPow(p,.12));
+  const pq=press();M.phase='point';M.t=0;M.score[team]++;M.lastWin=team;TP(lo).forEach(p=>gainPow(p,.12));
   TP(team).forEach(p=>{p.act='cheer';p.actT=0;if(p.cab&&p.cab.strut){p.strut=1.6;p.act='strut'}});TP(lo).forEach(p=>{if(!(p.fallT>0)){p.act=Math.random()<.5?'slump':'headhands';p.actT=0}});
   if(why==='ceil'){M.ceilFlash=.9;sfx('ceil');buzz([40,30,40])}else sfx('point');
-  let sub=T[1]+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
+  let sub=T[1]+(pq&&pq.t===lo?` · ${pq.match?'Match':'Set'} point saved!`:'')+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud()}
+// ---- pressure: set point / match point call-outs, HUD badge, heartbeat + edge glow ----
+function press(){if(!M||M.chal||M.tut)return null;const s=M.score;for(const t of[0,1])if(s[t]>=4&&s[t]-s[1-t]>=1)return{t,match:M.sets[t]+1>=M.need};return s[0]===s[1]&&s[0]>=4?{t:-1}:null}
+const pressTxt=q=>q.t<0?'WIN BY 2':q.match?'MATCH POINT':'SET POINT',TCOL=['#5ea2ff','#ff6b6b'];
+function pressCall(){const q=press();if(!q)return;const s=M.score;
+  if(q.t<0)toast(`${s[0]}-${s[1]}`,'All tied. Win by 2','#ffd23f',1.4);
+  else{toast(pressTxt(q),`${TN(q.t)} ${q.t===M.server?'serving':'receiving'} for the ${q.match?'match':'set'}`,TCOL[q.t],1.5);tone('triangle',330,660,.25,.08);M.hb=.5}}
+function pressBeat(dt){const e=$('#press'),q=M&&!M.paused&&(M.phase==='serve'||M.phase==='rally')?press():null;
+  if(!q||q.t<0){if(e.style.opacity!=='0')e.style.opacity=0;if(M)M.hb=.5;return}
+  const iv=q.match?.62:.85;M.hb=(M.hb??.5)-dt;if(M.hb<=0){M.hb+=iv;M.hbT=0;tone('sine',78,42,.14,.22)}
+  M.hbT=(M.hbT??9)+dt;if(M.hbT>=.14&&M.hbT-dt<.14)tone('sine',66,38,.12,.13);
+  const g=Math.max(0,1-M.hbT/.32)*.42+Math.max(0,1-Math.abs(M.hbT-.16)/.14)*.22;e.style.setProperty('--pc',TCOL[q.t]);e.style.opacity=g.toFixed(3)}
 function afterPoint(){if(M.tut)return tutAfter();if(M.chal){M.chal.wait=0;return M.chal.n>=M.chal.max?chalDone():chalFeed()}if(M.rpWhy&&startReplay())return;finishPoint()}
 function finishPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return result()}
   if(M.setWon!=null){M.score=[0,0];M.setWon=null}if(M.lastWin!==M.server&&M.dbl)M.srvIdx[M.lastWin]++;M.server=M.lastWin;setupServe()}
@@ -1308,7 +1322,7 @@ function paintHud(){if(!M)return;if(M.chal){const c=M.chal;$('#s0').textContent=
   $('#s0').textContent=M.score[0];$('#s1').textContent=M.score[1];
   for(const t of[0,1])$('#p'+t).innerHTML=[...Array(M.need)].map((_,i)=>`<i class="${i<M.sets[t]?'on':''}"></i>`).join('')+(M.server===t?'<span class="sv"> ● serve</span>':'');
   const b=M.ball,setN=M.sets[0]+M.sets[1]+1;
-  $('#mid').innerHTML=`Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2'+(M.st.rl>=2?` · rally ${M.st.rl+1}`:''):'&nbsp;'}</b>`}
+  const q=press();$('#mid').innerHTML=`${q?`<em class="${q.t<0?'':'t'+q.t}">${pressTxt(q)}</em>`:''}Set ${setN}${M.need>1?' of 3':''} · to 5, win by 2<b>${M.phase==='rally'&&b.last>=0&&!b.serving?esc(b.lastP?b.lastP.name:TN(b.last))+': hit '+b.hits+' of 2'+(M.st.rl>=2?` · rally ${M.st.rl+1}`:''):'&nbsp;'}</b>`}
 
 // ---------- render ----------
 const tmp=new THREE.Vector3();let camK=0;
@@ -1406,7 +1420,7 @@ function paintPad(){const me=M.P[0],b=M.ball,op=openSide(),mine=M.phase==='rally
   const key=(show?op:'n')+'|'+M.phase+(M.slow?'s':'');if(key===padKey)return;padKey=key;
   padEl.classList.toggle('live',!!M.slow||(M.phase==='serve'&&srvP()===M.P[0])||M.phase==='check');
   padEl.querySelectorAll('button').forEach((el,i)=>{const s2=PAD[i].s,on=show&&s2!==0&&Math.sign(s2)===op;el.classList.toggle('open',on);el.querySelector('small').textContent=on&&Math.abs(s2)===1?'OPEN':''})}
-function render(dt){
+function render(dt){pressBeat(dt);
   const MR=!!(M&&M.camDir===-1),VX=x=>MR?-x:x,VZ=z=>MR?L-z:z;// the guest in an online match watches from the other end
   const camZ=M?Math.max(-9+clamp((VZ(M.ball.z)-12)*.1,0,4),VZ(M.P[0].z)-15):-9+Math.sin(performance.now()/3000)*2;
   const side=M&&(M.phase==='check'||(M.phase==='point'&&M.P.some(p=>p.fallT>0)));

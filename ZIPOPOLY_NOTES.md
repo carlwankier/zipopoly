@@ -23,6 +23,7 @@ build something else that night and add the question to "Open questions" below.
 - Players with forms have custom powers and animations (Beckham kicks everything, Everett's Tuff Music, etc.). Don't remove or weaken them.
 - Doubles mode: 2v2, partner sets and calls, no double hits, rotating serve.
 - Ball feel (Dec 12): the ball spins as it travels, squashes on every impact (floor, walls, hits), kicks up a little carpet dust/wall puff, leaves fading scuff marks on the block walls, and ceiling hits shake loose tile dust. Bounce/wall sounds now scale with impact speed and have a carpet-thud / block-knock layer. Visual only: physics and rules unchanged.
+- Pressure moments (Dec 13): at 4-4 or later the game calls SET POINT / MATCH POINT (or 'WIN BY 2' when tied) before the serve, shows a pulsing badge in the score bar, plays a soft heartbeat with a team-colored edge glow during those points, and calls 'Set/Match point saved!' when the other side wins it. Scoring rules unchanged.
 
 ## Official Rulebook v2.0 (Carl's)
 1. 75-ft hallway, ~10 ft ceiling, tennis ball. Goal: ball fully exits the opponent's end. Singles and doubles.
@@ -46,6 +47,8 @@ build something else that night and add the question to "Open questions" below.
 - In real games, does a serve that's never touched by the other side count as an "ace"? Is there a name you use for it?
 - Does the real hallway get tennis-ball marks on the walls? Should the game keep scuffs for the whole match (a 'battle-scarred' hallway) instead of fading them after a few seconds?
 
+- When it's 4-4 (win by 2), do you guys have a name for it, like "deuce"? And is there a name for winning a point when the other side had set/match point?
+
 ## Answers from Carl
 
 ## Nightly log
@@ -54,3 +57,4 @@ build something else that night and add the question to "Open questions" below.
 - 2026-12-10: (set up) Removed jerseys/numbers; players wear their requested clothes.
 - 2026-12-11: Match stats: live rally counter in the score bar, "N-shot rally" + ACE! call-outs, and an end-of-match stats table (points by type, aces, perfect shots, spikes, longest rally, your whiffs).
 - 2026-12-12: Ball juice: spin, squash & stretch on impacts, carpet dust and wall puffs, fading scuff marks on the walls, ceiling-tile dust, and impact-speed bounce/wall sounds (carpet thud, block knock).
+- 2026-12-13: Pressure moments: SET POINT / MATCH POINT / WIN BY 2 call-outs, pulsing score-bar badge, heartbeat + edge glow on big points, 'point saved!' call-out.
