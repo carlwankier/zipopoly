@@ -190,6 +190,7 @@ button.b[disabled]{cursor:default}.card p span{display:block;font:700 11px Rubik
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+<script id="annlines" type="application/json">{"intro":[0,["Welcome to the hallway, folks! It's Zipopoly night!","It's a beautiful night for Zipopoly!","Seventy-five feet of cinder block and one tennis ball. Let's go!","Good evening, and welcome to Olympic Zipopoly!"]],"introN":[0,["{N} is in the building!","Tonight's challenger: {N}!","And here comes {N}!"]],"scout":[1,["Scouting report on {N}. {S}"]],"scoutG":[1,["Stay off the ceiling and keep it low. That's how you win in here.","Whoever controls the middle controls this hallway.","Watch the walls tonight. Bank shots win games in here."]],"serve":[0,["{N} to serve.","{N} steps up to the line.","Here's {N} with the serve."]],"score":[0,["{A} to {B}.","It's {A}, {B}."]],"setpt":[0,["Set point, {N}!","Set point!"]],"matchpt":[0,["Match point, {N}!","Match point!","This could be it. Match point!"]],"tie":[0,["{A} all! You have to win by two."]],"spike":[0,["{N} spikes it!","Hammered down by {N}!","Oh, {N} with the spike!","What a spike!"]],"sail":[0,["{N} sails it over the top!","A big lob from {N}!","Up and over!"]],"bank":[0,["Off the wall from {N}!","{N} banks it!","Bank shot!"]],"perfect":[1,["That's a perfect strike from {N}.","Look at the timing on that one.","Pure, clean contact."]],"rally":[1,["What a rally!","This rally will not die!","Back and forth, back and forth!"]],"nook":[0,["Into the door nook! It's rattling around in there!","It's in the nook! Ricochet city!"]],"check":[0,["They're both in the middle! Collision!","Body check! Tap, tap, tap!"]],"ace":[0,["Ace! {N}! Nobody laid a finger on it!","Service winner for {N}!","Ace! That serve was gone.","Ace!"]],"pcheck":[0,["Body check! {N} flattens him!","Oh my! Somebody hits the carpet! Point {N}!","Down he goes!"]],"pceil":[0,["Off the ceiling! That's a gift for {N}.","Ceiling! You can't touch the ceiling!"]],"pdead":[0,["The ball dies. Point {N}.","It just stops rolling. {N} takes it.","The ball stops. That's a point."]],"phits":[0,["Three touches! That's a violation."]],"pserve":[0,["Illegal serve! That one doesn't count."]],"pdouble":[0,["Double hit! You can't touch it twice in doubles."]],"wspike":[0,["Spiked home by {N}!","{N} puts it away with the spike!","Spiked for a winner!"]],"wsail":[0,["Right over the top! {N} sails a winner!","The sail works! Point {N}.","Right over the top for a winner!"]],"wbank":[0,["Off the wall and out the end! {N}!","What a bank shot by {N}!","Off the wall for a winner!"]],"pexit":[0,["{N} scores!","Out the end! Point {N}.","And that's a point for {N}.","Point {N}!","Out the end!","What a shot!"]],"longrl":[1,["What a rally that was!","That rally had everything."]],"set":[1,["That's the set! {N} takes it.","And the set goes to {N}!","That's the set!"]],"savedM":[1,["{N} is not going away! Match point saved.","And the match point is saved!"]],"savedS":[1,["{N} hangs on! Set point saved.","And the set point is saved!"]],"streak":[1,["That's four straight for {N}. They're rolling.","{N} is on fire! Four in a row.","Four in a row! Somebody call a timeout."]],"ceilc":[1,["You just can't touch that ceiling. Every kid in this hallway knows that.","Keep it low, keep it flat. First rule of Zipopoly."]],"colscore":[1,["{A} to {B} now."]],"col":[1,["That's the kind of point that changes a match.","Good hallway awareness there.","You can feel the momentum swinging.","He has to answer here."]],"power":[0,["{N} uses {P}!","Here it comes! {P}!"]],"res":[0,["{N} wins the match!","It's over! {N} takes the match!","Ballgame! {N} wins it!"]],"res2":[1,["What a battle in the hallway tonight.","Remember: keep it low, keep it flat, and don't touch the ceiling.","I guarantee you we'll see a rematch."]],"px":[1,{"Everett":"Here comes the music!","Karston":"He's going full goat!","Beckham":"Bicycle kick incoming!","Carl":"He's a giant now!","Kade":"Thunder is coming!","Casen":"He's turned into a brick wall!","Shad":"Nobody knows what is happening!","Tyson":"Watch out, two balls!","Tyler":"Smack-back time!","Cooper":"Is that a cookie?","Benson":"Super tuff side hugs!","Carter":"He's dancing! Don't look at him!","Nathan":"Clutch block! Nothing gets past him.","Brexton":"He's heating up!","Boston":"Faceoff king!"}]}</script>
 <script>
 {
 const $=s=>document.querySelector(s),ui=$('#ui'),pbtn=$('#pause'),hudEl=$('#hud'),hint=$('#hint');
@@ -863,7 +864,7 @@ function newMatch(opp,ladder,demo,dbl,chal){endPowers();$('#chk').hidden=true;$(
   [0,1].forEach(t=>TP(t).forEach((p,i)=>p.lane=i));
   const avg=t=>TP(t).reduce((a,p)=>a+rv(ROSTER.find(o=>o.n===p.name)||{r:0}),0)/TP(t).length,meLower=avg(0)>avg(1);M.server=meLower?0:1;
   $('#n1').textContent=TN(1);
-  $('#n0').textContent=TN(0);M.scout=OPP(M.P[0]).map(o=>(o.tell=tellOf(o.name)).text).join('. ');setupServe();{const mm=M;setTimeout(()=>{if(M===mm)hintText()},3500);setTimeout(()=>{if(M===mm&&!M.tut&&!M.chal&&!M.demo)annIntro()},700)}if(M.chal){M.scout='';$('#toast').classList.remove('on');toast(M.chal.def.n,M.chal.def.d,'#d8f03c',2.8);M.phase='point';M.t=-1.2;M.chal.wait=1}paintAbtn();toast(`${TN(0)} vs ${TN(1)}`,`${meLower?TN(0):TN(1)} ${M.dbl?'are':'is'} lower ranked and ${M.dbl?'choose':'chooses'} to serve`,'#d8f03c',2.6);
+  $('#n0').textContent=TN(0);M.scout=OPP(M.P[0]).map(o=>(o.tell=tellOf(o.name)).text).join('. ');setupServe();{const mm=M;setTimeout(()=>{if(M===mm)hintText()},3500);if(!M.tut&&!M.chal&&!M.demo)annLoad(M.P.map(p=>p.name)).then(()=>{if(M===mm&&M.clock<6)annIntro()})}if(M.chal){M.scout='';$('#toast').classList.remove('on');toast(M.chal.def.n,M.chal.def.d,'#d8f03c',2.8);M.phase='point';M.t=-1.2;M.chal.wait=1}paintAbtn();toast(`${TN(0)} vs ${TN(1)}`,`${meLower?TN(0):TN(1)} ${M.dbl?'are':'is'} lower ranked and ${M.dbl?'choose':'chooses'} to serve`,'#d8f03c',2.6);
   hide();hudEl.hidden=false;padEl.hidden=PRO();$('#ctlhelp').hidden=!PRO()||cfg.plays>8;IN.joy=IN.sw=null;IN.jx=IN.jy=0;joyEl.hidden=true;M.camDir=1;padKey='';paintHud();
   hint.hidden=false;hint.style.opacity=1;hintText();
 }
@@ -1043,7 +1044,7 @@ function brain(p,dt){const b=M.ball;
     const spd=Math.hypot(b.vx,b.vz),miss=(clamp((spd-28)/50,0,1)*(1-p.sk)*.9+.05*(1-p.sk))*(1-.4*ST(p).con)*(p.confused?1.8:1)+(p.confused?.06:0)+(p.prof&&p.prof.bot?.2:0);
     if(Math.random()<miss)p.cool=.7;else{p.shot=aiShot(p);p.swing=.22;p.bestD=9}}}
   const dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);if(d<.15)return[0,0];const s=Math.min(moveSp(p),d*6);return[dx/d*s,dz/d*s]}
-function startCheck(o){say(0,pickL('chk',[`They're both in the middle! COLLISION!`,`Body check! Tap, tap, tap!`]),3);M.phase='check';M.chk={t:0,m:.5,dur:3,o};M.chkO=o;drag=null;for(const p of[M.P[0],o]){p.vx=p.vz=0;p.swing=0;p.act='push';p.actT=0}
+function startCheck(o){sayK('check',{},3);M.phase='check';M.chk={t:0,m:.5,dur:3,o};M.chkO=o;drag=null;for(const p of[M.P[0],o]){p.vx=p.vz=0;p.swing=0;p.act='push';p.actT=0}
   sfx('ceil');buzz(60);$('#toast').classList.remove('on');toastT=0;$('#chk').hidden=false;paintChk();hintText()}
 function paintChk(){const c=M.chk;$('#chkbar').style.width=(c.m*100).toFixed(1)+'%';$('#chkt').textContent=Math.max(0,c.dur-c.t).toFixed(1)+'s'}
 function chkTap(){if(M&&M.online&&M.online.role==='guest'){NET.send({k:'tap'});sfx('hit',.3);buzz(8);return}if(M&&M.phase==='check'){M.chk.m=Math.min(1,M.chk.m+.07*(1+.15*ST(M.P[0]).chk)*(AB(M.P[0])==='jugg'?1.6:1));sfx('hit',.3);buzz(8)}}
@@ -1157,7 +1158,7 @@ function guestMsg(m){if(!m||!m.k)return;NET.lastRx=performance.now();
 function startGuest(h,need){newMatch(h,false);M.online={role:'guest'};M.need=need||M.need;
   // on the guest's screen, you (index 0) are the far team, looking back down the hallway
   models.forEach(m=>{scene.remove(m.g);scene.remove(m.sh)});const me=M.P[0],op=M.P[1];Object.assign(me,{team:1,dir:-1});Object.assign(op,{team:0,dir:1,ai:false});
-  models=M.P.map(p=>model(p.team,p.name,p.prof));models.forEach((m,i)=>{m.g.children.filter(o=>o.isSprite).forEach(o=>m.g.remove(o));if(i){const lb=label(M.P[i].name);lb.position.y=6.8;m.g.add(lb)}});M.camDir=-1;M.scout='';hintText();$('#n0').textContent=TN(0);$('#n1').textContent=TN(1);paintHud();paintAbtn();
+  annLoad(M.P.map(p=>p.name));models=M.P.map(p=>model(p.team,p.name,p.prof));models.forEach((m,i)=>{m.g.children.filter(o=>o.isSprite).forEach(o=>m.g.remove(o));if(i){const lb=label(M.P[i].name);lb.position.y=6.8;m.g.add(lb)}});M.camDir=-1;M.scout='';hintText();$('#n0').textContent=TN(0);$('#n1').textContent=TN(1);paintHud();paintAbtn();
   toast(`${op.name} vs ${me.name}`,'Online match. You\'re at the far end. Good luck!','#d8f03c',2.4);
   NET.iv=setInterval(()=>{const jx=IN.jx+IN.kx,jy=IN.jy+IN.ky;NET.send({k:'i',jx:Math.round(jx*100)/100,jy:Math.round(jy*100)/100})},66)}
 const guestT=()=>NET.snap?NET.snap.t+(performance.now()-NET.snapAt)/1000:0;
@@ -1233,71 +1234,74 @@ function tutExit(){if(!M||!M.tut)return;$('#tut').hidden=true;$('#hand').hidden=
 $('#tut').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='skip')tutExit();else if(M&&M.tut){M.tut.ok=1;tutGo(M.tut.i+1)}});
 
 
-// ================= ANNOUNCERS: two booth voices call the match (speech + captions) =================
-// Chip Bounce = play-by-play, Coach Rally = color. Lines are built from what's happening: who, what shot, the score, streaks, powers, each player's scouting.
-const ANN=[{n:'Chip Bounce',col:'#d8f03c',pitch:1.08,rate:1.14},{n:'Coach Rally',col:'#ff9f43',pitch:.78,rate:1.0}];
-const annMode=()=>cfg.ann||'voice';
-let annVo=[null,null],annBusy=0,annQ=[],annNext=0,annLastLine={},annHideT=null;
-function annVoices(){try{const v=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang));if(!v.length)return;
-  const pick=re=>v.find(x=>re.test(x.name));const a=pick(/Google US English|Samantha|Alex|Aaron|Jenny|Guy|Daniel/)||v[0],b=pick(/Google UK English Male|Daniel|Fred|Arthur|Ryan|Christopher|Rishi/)||v.find(x=>x!==a)||a;annVo=[a,b===a&&v[1]?v[1]:b]}catch(e){}}
-try{speechSynthesis.onvoiceschanged=annVoices;annVoices()}catch(e){}
-const pickL=(key,arr)=>{let i=Math.random()*arr.length|0;if(arr.length>1&&annLastLine[key]===i)i=(i+1)%arr.length;annLastLine[key]=i;return arr[i]};
+// ================= ANNOUNCERS: two booth voices call the match (pre-recorded neural voices + captions) =================
+// Chip Bounce = play-by-play (Ryan voice), Coach Rally = color (LibriTTS voice 42). Every line in #annlines was pre-recorded by
+// tools/announcer_build.py for every player name; the game hashes the caption text and plays that clip. Unrecorded lines show as captions only.
+const ANN=[{n:'Chip Bounce',col:'#d8f03c'},{n:'Coach Rally',col:'#ff9f43'}];
+const ANNL=JSON.parse(document.getElementById('annlines').textContent);
+const annMode=()=>cfg.ann==='text'||cfg.ann==='off'?cfg.ann:'voice';
+const fnv=t=>{let h=0x811c9dc5;for(const b of new TextEncoder().encode(t)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+const VOX={idx:null,packs:{},clips:[{},{}]};
+let annBusy=0,annQ=[],annNext=0,annLast={},annHideT=null,annSrc=null,annGain=null;
+async function annLoad(names){if(annMode()!=='voice')return;try{
+  if(!VOX.idx)VOX.idx=await (await fetch('voice/index.json')).json();
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();const ac=AC;
+  const want=[];for(const w of[0,1])for(const p of['common',...names])if(VOX.idx[w]&&VOX.idx[w].includes(p)&&!VOX.packs[w+'/'+p])want.push([w,p]);
+  await Promise.all(want.map(async([w,p])=>{VOX.packs[w+'/'+p]='loading';try{const[mp,buf]=await Promise.all([fetch(`voice/${w}/${p}.json`).then(r=>r.json()),fetch(`voice/${w}/${p}.mp3`).then(r=>r.arrayBuffer())]);
+    const ab=await new Promise((res,rej)=>ac.decodeAudioData(buf,res,rej));for(const h in mp)VOX.clips[w][h]=[ab,mp[h][0],mp[h][1]];VOX.packs[w+'/'+p]=1}catch(e){VOX.packs[w+'/'+p]=0}}))}catch(e){}}
+const fillL=(v,o)=>v.replace(/\{(\w)\}/g,(_,k)=>o[k]!=null?o[k]:'');
+// pick a line for a key: prefer variants that were recorded; never repeat the same one twice in a row
+function annLine(key,o,who){const L=ANNL[key];if(!L)return null;let vs=L[1];
+  if(!Array.isArray(vs)){const t=vs[o.N];return t?{who:L[0],t}:null}
+  vs=vs.filter(v=>!(v.includes('{N}')&&!o.N)&&!(v.includes('{S}')&&!o.S)&&!(v.includes('{P}')&&!o.P)).map(v=>fillL(v,o));if(!vs.length)return null;
+  const rec=vs.filter(t=>VOX.clips[L[0]][fnv(t)]),pool=annMode()==='voice'&&rec.length?rec:vs;
+  let i=Math.random()*pool.length|0;if(pool.length>1&&annLast[key]===pool[i])i=(i+1)%pool.length;annLast[key]=pool[i];return{who:L[0],t:pool[i]}}
+function sayK(key,o,pri=1){const l=annLine(key,o||{});if(l)say(l.who,l.t,pri)}
 function say(who,text,pri=1){if(!M||M.tut||M.chal||M.demo||annMode()==='off'||!text)return;
   if(HOSTING())NETOB.push(['a',who,text,pri]);
   const now=performance.now();
-  if(annBusy){if(pri>=3){annQ=[];try{speechSynthesis.cancel()}catch(e){}annBusy=0}else if(pri>=2){if(annQ.length<2)annQ.push([who,text,pri]);return}else return}
+  if(annBusy){if(pri>=3){annQ=[];annCut();annBusy=0}else if(pri>=2){if(annQ.length<2)annQ.push([who,text]);return}else return}
   if(pri<=1&&now<annNext)return;annSpeak(who,text)}
+function annCut(){try{if(annSrc){annSrc.onended=null;annSrc.stop()}}catch(e){}annSrc=null}
 function annSpeak(who,text){const a=ANN[who],el=$('#ann');annBusy=1;el.style.setProperty('--ac',a.col);el.querySelector('b').textContent=a.n;el.querySelector('span').textContent=text;el.hidden=false;el.style.opacity=1;clearTimeout(annHideT);
-  const done=()=>{annBusy=0;annNext=performance.now()+3500;clearTimeout(annHideT);annHideT=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>{if(!annBusy)el.hidden=true},220)},700);const nx=annQ.shift();if(nx)setTimeout(()=>annSpeak(nx[0],nx[1]),250)};
-  if(annMode()==='voice'&&cfg.snd&&window.speechSynthesis){try{const u=new SpeechSynthesisUtterance(text);if(annVo[who])u.voice=annVo[who];u.pitch=a.pitch;u.rate=a.rate;u.volume=.95;u.onend=done;u.onerror=done;speechSynthesis.speak(u);annHideT=setTimeout(done,1500+text.length*85);return}catch(e){}}
+  let fin=false;const done=()=>{if(fin)return;fin=true;annBusy=0;annSrc=null;annNext=performance.now()+3500;clearTimeout(annHideT);annHideT=setTimeout(()=>{el.style.opacity=0;setTimeout(()=>{if(!annBusy)el.hidden=true},220)},600);const nx=annQ.shift();if(nx)setTimeout(()=>annSpeak(nx[0],nx[1]),220)};
+  const c=VOX.clips[who][fnv(text)];
+  if(c&&annMode()==='voice'&&cfg.snd&&AC){try{if(AC.state==='suspended')AC.resume();
+    if(!annGain){annGain=AC.createGain();annGain.gain.value=1.15;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=110;annGain.connect(hp);hp.connect(AC.destination)}
+    const src=AC.createBufferSource();src.buffer=c[0];src.connect(annGain);src.onended=done;annSrc=src;src.start(0,Math.max(0,c[1]-.02),c[2]+.12);annHideT=setTimeout(done,(c[2]+1.5)*1000);return}catch(e){}}
   annHideT=setTimeout(done,1400+text.length*55)}
-function annStop(){annQ=[];annBusy=0;try{speechSynthesis.cancel()}catch(e){}$('#ann').hidden=true}
-// unlock speech on phones (must start from a tap)
-addEventListener('pointerdown',function un(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}removeEventListener('pointerdown',un)},{once:true});
+function annStop(){annQ=[];annBusy=0;annCut();$('#ann').hidden=true}
 const flav=p=>{const pr=p&&p.prof&&p.prof.parsed;return pr&&pr.summary?pr.summary:''};
 const pwrName=p=>p&&p.cab&&p.cab.label||abName(p&&p.prof)||'';
-function annIntro(){if(M.online&&M.online.role==='guest')return;const A=TN(0),B=TN(1),o=OPP(M.P[0]);
-  say(0,pickL('in',[`Welcome to the hallway, folks! ${A} versus ${B}. First to ${M.need} set${M.need>1?'s':''}.`,`It's a beautiful night for Zipopoly! ${A} takes on ${B}.`,`Seventy-five feet of cinder block and one tennis ball. ${A} against ${B}. Let's go!`]),3);
-  const f=o.map(flav).find(Boolean),t=o[0]&&o[0].tell;
-  setTimeout(()=>{if(!M)return;if(f&&Math.random()<.6)say(1,`Scouting report on ${o[0].name}: ${f}`,2);else if(t)say(1,`Keep an eye on this: ${t.text}.`,2);else say(1,pickL('in2',[`Stay off the ceiling and keep it low. That's how you win in here.`,`Whoever controls the middle controls this hallway.`]),2)},300)}
+const nm=t=>M&&M.dbl?'':TN(t);// doubles teams have two names: use the lines without a name
+function annIntro(){if(M.online&&M.online.role==='guest')return;const o=OPP(M.P[0]);
+  sayK('intro',{},3);if(!M.dbl&&o[0])setTimeout(()=>{if(M)sayK('introN',{N:o[0].name},2)},100);
+  setTimeout(()=>{if(!M)return;const f=!M.dbl&&o[0]&&flav(o[0]);if(f)sayK('scout',{N:o[0].name,S:f},2);else sayK('scoutG',{},2)},200)}
 function annServe(){if(!M||M.online&&M.online.role==='guest')return;const q=press(),sv=srvP(),s=M.score;
-  if(q&&q.t>=0){say(0,`${q.match?'Match':'Set'} point, ${TN(q.t)}! ${sv.name} to serve.`,2);return}
-  if(q&&q.t<0){say(0,`${s[0]} all. You have to win by two.`,2);return}
-  if(Math.random()<.35)say(Math.random()<.7?0:1,pickL('sv',[`${sv.name} to serve. ${s[0]} to ${s[1]}.`,`${sv.name} steps up to the line.`,`${s[0]}-${s[1]}, ${sv.name} serving.`,`Here's ${sv.name} with the serve.`]),1)}
-function annHit(p,kind,q){if(!M||M.phase!=='rally')return;const rl=(M.st.rl||0);
-  if(kind==='spike')say(0,pickL('sp',[`${p.name} SPIKES it!`,`Hammered down by ${p.name}!`,`Oh, ${p.name} with the spike!`]),2);
-  else if(kind==='sail')say(0,pickL('sa',[`${p.name} sails it over the top!`,`A big lob from ${p.name}!`]),2);
-  else if(kind==='bank'&&Math.random()<.6)say(0,pickL('bk',[`Off the wall from ${p.name}!`,`${p.name} banks it!`,`Bank shot!`]),1);
-  else if(q>.85&&Math.random()<.3)say(1,pickL('pf',[`That's a perfect strike from ${p.name}.`,`Look at the timing on that one.`,`Pure, clean contact.`]),1);
-  else if(rl===6||rl===10||rl===15)say(1,pickL('rl',[`${rl} shots and counting! What a rally!`,`This rally will not die!`,`Back and forth, back and forth!`]),2)}
-function annPoint(team,why,ace,rl,lp,pq,setWon){const W=TN(team),Lz=TN(1-team),s=M.score,kd=lp&&lp.lastKind,mine=lp&&lp.team===team;
+  if(q&&q.t>=0){sayK(q.match?'matchpt':'setpt',{N:nm(q.t)},2);return}
+  if(q&&q.t<0){sayK('tie',{A:s[0]},2);return}
+  if(Math.random()<.35)Math.random()<.5?sayK('serve',{N:sv.name},1):sayK('score',{A:s[M.server],B:s[1-M.server]},1)}
+function annHit(p,kind,q){if(!M||M.phase!=='rally')return;const rl=(M.st.rl||0),o={N:p.name};
+  if(kind==='spike')sayK('spike',o,2);
+  else if(kind==='sail')sayK('sail',o,2);
+  else if(kind==='bank'&&Math.random()<.6)sayK('bank',o,1);
+  else if(q>.85&&Math.random()<.3)sayK('perfect',o,1);
+  else if(rl===6||rl===10||rl===15)sayK('rally',{},2)}
+function annPoint(team,why,ace,rl,lp,pq,setWon){const W=nm(team),kd=lp&&lp.lastKind,mine=lp&&lp.team===team,s=M.score;
   const st=M.annSt||(M.annSt={t:-1,n:0});if(st.t===team)st.n++;else{st.t=team;st.n=1}
-  let line;
-  if(ace)line=pickL('ace',[`ACE! ${W} — nobody laid a finger on it!`,`Service winner! ${W} with the ace!`,`Ace! That serve was gone.`]);
-  else if(why==='check')line=pickL('ck',[`BODY CHECK! ${W} flattens ${Lz}!`,`Oh my! ${Lz} hits the carpet! Point ${W}!`]);
-  else if(why==='ceil')line=pickL('ce',[`Off the CEILING! That's a gift for ${W}.`,`Ceiling! ${Lz} won't want to see that again.`]);
-  else if(why==='dead')line=pickL('de',[`It just dies on ${Lz}'s side. Point ${W}.`,`The ball stops rolling. ${W} takes it.`]);
-  else if(why==='hits')line=`Three touches! That's a violation on ${Lz}.`;
-  else if(why==='serve')line=`Illegal serve. Point to ${W}.`;
-  else if(why==='double')line=`Double hit! Can't touch it twice in doubles.`;
-  else if(mine&&kd==='spike')line=pickL('wsp',[`Spiked home by ${lp.name}!`,`${lp.name} puts it away with the spike!`]);
-  else if(mine&&kd==='sail')line=pickL('wsa',[`Right over the top! ${lp.name} sails a winner!`,`The sail works! Point ${W}.`]);
-  else if(mine&&kd==='bank')line=pickL('wbk',[`Off the wall and out the end! ${lp.name}!`,`What a bank shot by ${lp.name}!`]);
-  else line=pickL('ex',[`${W} scores!`,`Out the end! Point ${W}.`,`Past ${Lz}! ${W} gets it.`,`And that's a point for ${W}.`]);
-  if(rl>=9)line+=` After ${rl} shots!`;
-  say(0,line,3);
-  let c='';
-  if(M.win!=null)c='';
-  else if(setWon!=null)c=pickL('set',[`That's the set! ${TN(setWon)} takes it.`,`And the set goes to ${TN(setWon)}!`]);
-  else if(pq&&pq.t===1-team&&pq.t>=0)c=pickL('sav',[`And the ${pq.match?'match':'set'} point is SAVED!`,`${W} is not going away! ${pq.match?'Match':'Set'} point saved.`]);
-  else if(st.n===4)c=pickL('stk',[`That's four straight for ${W}. They're rolling.`,`${W} is on fire! Four in a row.`]);
-  else if(why==='ceil'&&Math.random()<.6)c=pickL('cec',[`You just can't touch that ceiling. Every kid in this hallway knows that.`,`Keep it low, keep it flat. First rule of Zipopoly.`]);
-  else if(Math.random()<.3)c=pickL('col',[`${s[0]} to ${s[1]} now.`,`${Lz} has to answer here.`,`That's the kind of point that changes a match.`,`Good hallway awareness there.`,`You can feel the momentum swinging.`]);
-  if(c)setTimeout(()=>{if(M&&M.phase!=='replay')say(1,c,2)},200)}
-function annPower(p){const n=pwrName(p),k=p.name;const extra={Everett:'Here comes the music!',Karston:`He's going full GOAT!`,Beckham:'Bicycle kick incoming!',Carl:`He's a GIANT now!`,Kade:'Thunder is coming!',Casen:`He's turned into a brick wall!`,Shad:'Nobody knows what is happening!',Tyson:'Watch out, two balls!',Tyler:'Smack-back time!',Cooper:'Is that... a cookie?',Benson:'Super tuff side hugs!'}[k];
-  say(0,`${k} uses ${n||'the power'}!`,2);if(extra)setTimeout(()=>say(1,extra,2),150)}
-function annResult(){if(!M||M.win==null)return;const W=TN(M.win);say(0,pickL('res',[`${W} wins the match, ${M.sets[M.win]} sets to ${M.sets[1-M.win]}!`,`It's over! ${W} takes the match!`,`Ballgame! ${W} wins it!`]),3);
-  setTimeout(()=>say(1,pickL('res2',[`What a battle in the hallway tonight.`,`Remember: keep it low, keep it flat, don't touch the ceiling.`,`${TN(1-M.win)} will want a rematch, I guarantee it.`]),2),200)}
+  const k=ace?'ace':why==='check'?'pcheck':why==='ceil'?'pceil':why==='dead'?'pdead':why==='hits'?'phits':why==='serve'?'pserve':why==='double'?'pdouble':mine&&kd==='spike'?'wspike':mine&&kd==='sail'?'wsail':mine&&kd==='bank'?'wbank':'pexit';
+  sayK(k,{N:ace&&!M.dbl?(srvP()||{}).name||W:W},3);
+  let c=null;
+  if(M.win!=null)c=null;
+  else if(setWon!=null)c=['set',{N:nm(setWon)}];
+  else if(pq&&pq.t===1-team&&pq.t>=0)c=[pq.match?'savedM':'savedS',{N:W}];
+  else if(rl>=9)c=['longrl',{}];
+  else if(st.n===4)c=['streak',{N:W}];
+  else if(why==='ceil'&&Math.random()<.6)c=['ceilc',{}];
+  else if(Math.random()<.3)c=Math.random()<.5?['colscore',{A:s[team],B:s[1-team]}]:['col',{}];
+  if(c)setTimeout(()=>{if(M&&M.phase!=='replay')sayK(c[0],c[1],2)},200)}
+function annPower(p){sayK('power',{N:p.name,P:pwrName(p)},2);setTimeout(()=>sayK('px',{N:p.name},2),150)}
+function annResult(){if(!M||M.win==null)return;sayK('res',{N:nm(M.win)},3);setTimeout(()=>sayK('res2',{},2),200)}
 
 // ---- instant replay: keep the last few seconds of positions, play big moments back in slow motion ----
 function recFrame(){const b=M.ball,r=M.rec||(M.rec=[]);r.push({b:[b.x,b.y,b.z],P:M.P.map(p=>[p.x,p.y,p.z,p.vx,p.vz,p.act,p.actT,p.anim,p.fall||0,p.swingVis,p.vy])});if(r.length>320)r.shift()}
@@ -1345,7 +1349,7 @@ function step(dt){
   if(ev===1){sfx('bounce',clamp(Math.abs(b.vy)/REST/40,.1,1));if(M.slow){M.slow.b++;fx(M.slow.b===1?'1 bounce':M.slow.b+' bounces','#fff')}if(b.serving&&(M.server?b.z>MID:b.z<MID)){b.sb++;if(b.sb>1)return point(1-M.server,'serve')}}
   if(ev===3)sfx('wall',clamp(Math.hypot(b.vx,b.vz)/60,.1,1));
   if(M.chal)chalTrack(ev);
-  if(M.phase==='rally'&&b.x>HW+.3&&!M.nookSaid){M.nookSaid=1;say(Math.random()<.5?0:1,pickL('nk',[`Into the door nook! It's rattling around in there!`,`It's in the nook! Ricochet city!`]),2)}
+  if(M.phase==='rally'&&b.x>HW+.3&&!M.nookSaid){M.nookSaid=1;sayK('nook',{},2)}
   if(ev===2)return point(1-b.last,'ceil');
   if(b.serving&&(M.server?b.z<MID:b.z>MID)){if(b.sb!==1)return point(1-M.server,'serve');b.serving=0}
   if(b.z<0)return point(1,'exit');if(b.z>L)return point(0,'exit');
@@ -1722,6 +1726,7 @@ function howScr(){show(`<div class="panel"><div class="row" style="justify-conte
    <li>Every computer player has a habit. Read the <b>Scouting</b> line at the start of a match.</li>
    <li>Keyboard: WASD/arrows move, Space drive, J pop, K sail, L spike, Shift dash.</li>
    <li><b>Online:</b> Play a friend online on the menu. One of you makes a room, the other types the 4-letter code.</li>
+   <li>Announcer voices: Chip Bounce is Piper TTS "Ryan" (CC BY-NC-SA 4.0), Coach Rally is Piper TTS LibriTTS (CC BY 4.0). Switch them to captions or off on the menu.</li>
    <li>Want the old way? Set <b>Controls: Easy</b> on the menu (auto-run, auto-pop, tap a side).</li></ul></div>
   <div><h3>Rules (v2.0, singles)</h3><ul>
    <li>Score by sending the ball out the opponent's end of the 75 ft hallway.</li>
@@ -1782,7 +1787,7 @@ ui.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&acts[
 pbtn.addEventListener('click',pause);
 $('#abtn').addEventListener('pointerdown',e=>{e.preventDefault();if(!M)return;if(M.online&&M.online.role==='guest'){NET.send({k:'act'});return}if(!M.paused||M.online)activate(M.P[0])});
 window.ZIPO={defAbility,THREE};
-window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot,dash};window.__TUT=TUT;window.__TAFT=TAFT;window.__J={JU,PUFFS,SCUFFS,ballM,cfg};
+window.__Z={get M(){return M},activate,newMatch,ROSTER,act,step};window.__ZS={srvP,meterAt,proSwing,sim,IN,inReach,sweetD:sweetP,swipeShot,hitSpot,dash};window.__TUT=TUT;window.__TAFT=TAFT;window.__VOX=VOX;window.__annPlaying=()=>!!annSrc;window.__ACst=()=>AC&&AC.state;window.__J={JU,PUFFS,SCUFFS,ballM,cfg};
 homeScr();
 loadProfiles().then(ok=>{if(ok&&!M&&!ui.hidden&&ui.querySelector('[data-a=ladder]'))homeScr()});
 }
