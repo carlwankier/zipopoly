@@ -24,6 +24,7 @@ build something else that night and add the question to "Open questions" below.
 - Doubles mode: 2v2, partner sets and calls, no double hits, rotating serve.
 - Ball feel (Dec 12): the ball spins as it travels, squashes on every impact (floor, walls, hits), kicks up a little carpet dust/wall puff, leaves fading scuff marks on the block walls, and ceiling hits shake loose tile dust. Bounce/wall sounds now scale with impact speed and have a carpet-thud / block-knock layer. Visual only: physics and rules unchanged.
 - Pressure moments (Dec 13): at 4-4 or later the game calls SET POINT / MATCH POINT (or 'WIN BY 2' when tied) before the serve, shows a pulsing badge in the score bar, plays a soft heartbeat with a team-colored edge glow during those points, and calls 'Set/Match point saved!' when the other side wins it. Scoring rules unchanged.
+- Hallway sound (Dec 15): ball sounds are placed where they happen (quieter and echoier at the far end, panned left/right) with a cinder-block hallway echo; players make soft carpet footfalls, swing swishes (spikes loudest) and landing thumps. Sound only: rules and physics unchanged.
 - Computer players scout you (Dec 14): after 2+ winners of the same kind in the last 6 against them, they shift where they stand (spikes: move up; sails: stay deep, no camping; drives: back up; banks: guard the middle) and shade toward a side you keep winning on. 'SCOUTED!' call-out at your next serve; shown in end-of-match stats. Positioning only: rules, tiers and skill unchanged.
 
 ## Official Rulebook v2.0 (Carl's)
@@ -50,6 +51,7 @@ build something else that night and add the question to "Open questions" below.
 
 - When it's 4-4 (win by 2), do you guys have a name for it, like "deuce"? And is there a name for winning a point when the other side had set/match point?
 - When you keep hitting the same winning shot in real games, do your friends adjust (move up, stay deep, guard a side)? Which shot is hardest to adjust to?
+- Is the real hallway loud and echoey when the ball smacks the walls? Should the game's echo be stronger or softer?
 
 ## Answers from Carl
 
@@ -61,3 +63,4 @@ build something else that night and add the question to "Open questions" below.
 - 2026-12-12: Ball juice: spin, squash & stretch on impacts, carpet dust and wall puffs, fading scuff marks on the walls, ceiling-tile dust, and impact-speed bounce/wall sounds (carpet thud, block knock).
 - 2026-12-13: Pressure moments: SET POINT / MATCH POINT / WIN BY 2 call-outs, pulsing score-bar badge, heartbeat + edge glow on big points, 'point saved!' call-out.
 - 2026-12-14: Smarter AI: computer players scout your favorite winning shot and side and reposition to take it away ('SCOUTED!' call-out, end-of-match line). Mix up your shots to beat them.
+- 2026-12-15: Hallway sound: positional ball sounds (far end quieter + echoier, panned left/right), cinder-block echo, carpet footfalls, swing swishes and landing thumps.

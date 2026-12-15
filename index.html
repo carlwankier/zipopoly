@@ -242,7 +242,7 @@ applyProfiles();
 // ---------- sound + haptics ----------
 let AC=null;
 function sfx(k,v=.5){if(typeof M!=='undefined'&&M&&M.online&&M.online.role==='host')NETOB.push(['s',k,v]);if(k==='hit'&&JU.q.length<8)JU.q.push(['h',v]);if(!cfg.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
-  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),bl=typeof M!=='undefined'&&M&&M.ball,W={hit:.3,bounce:.22,wall:.38,ceil:.45}[k],out=W&&bl?at3(bl.x,bl.y,bl.z,W):AC.destination;o.connect(g);g.connect(out);
   const sv=k==='bounce'||k==='wall'?.4+.9*v:1,P={hit:['square',420+420*v,.07,.12],bounce:['sine',150,.09,.22*sv],wall:['sine',220,.06,.15*sv],ceil:['sawtooth',150,.55,.14],point:['triangle',620,.3,.16],win:['triangle',784,.7,.16],whiff:['sine',260,.07,.07]}[k];
   o.type=P[0];o.frequency.setValueAtTime(P[1],t);
   if(k==='point'||k==='win')o.frequency.setValueAtTime(P[1]*1.5,t+P[2]*.45);
@@ -252,7 +252,7 @@ function sfx(k,v=.5){if(typeof M!=='undefined'&&M&&M.online&&M.online.role==='ho
   if(k==='bounce'||k==='wall'||k==='hit'){// a short filtered-noise layer: soft thud on carpet, dry knock on cinder block, felt 'pock' off a hand
     const n=AC.createBufferSource(),f=AC.createBiquadFilter(),ng=AC.createGain(),d=k==='bounce'?.09:.05;n.buffer=noiseBuf();
     f.type=k==='bounce'?'lowpass':'bandpass';f.frequency.value=k==='bounce'?380+500*v:k==='wall'?1500+900*v:2600+1400*v;f.Q.value=k==='bounce'?.7:1.4;
-    ng.gain.setValueAtTime((k==='hit'?.22:.3)*(.35+v),t);ng.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f);f.connect(ng);ng.connect(AC.destination);n.start(t,Math.random()*.8,d+.02)}}catch(e){}}
+    ng.gain.setValueAtTime((k==='hit'?.22:.3)*(.35+v),t);ng.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f);f.connect(ng);ng.connect(out);n.start(t,Math.random()*.8,d+.02)}}catch(e){}}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // ---------- ball physics (x = across, y = height, z = down the hallway) ----------
@@ -683,6 +683,28 @@ defAbility('__seagull',{label:'Seagull Mode',dur:9,mods:{speed:1.35,jump:1.3,rea
 // ---------- PLAYER POWERS (built by Claude from each player's own words) ----------
 // little music engine for Everett's track
 let NOISE=null;function noiseBuf(){if(!NOISE){NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NOISE}
+// ---- hallway acoustics: cinder-block echo (early slaps off the walls + a short tail down the hall); sounds are placed where they happen: quieter + more echo far away, panned left/right ----
+let HALL=null,V3=null;
+function hall(){if(HALL)return HALL;const sr=AC.sampleRate,n=sr*1.2|0,ir=AC.createBuffer(2,n,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=(sr*.006|0);i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/sr*5.5)*.32;
+    for(const[e,a]of[[.009+ch*.002,.7],[.019,.45],[.031-ch*.003,.3],[.07+ch*.006,.28],[.135,.18]]){const j=e*sr|0;for(let q=0;q<60;q++)d[j+q]+=(Math.random()*2-1)*a*(1-q/60)}}
+  const c=AC.createConvolver();c.buffer=ir;const w=AC.createGain();w.gain.value=4;c.connect(w);w.connect(AC.destination);return HALL=c}
+function at3(x,y,z,wet){const g=AC.createGain();let d=12,pan=0;
+  try{V3=V3||new THREE.Vector3();V3.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);d=V3.length();pan=clamp(V3.x/(Math.abs(V3.z)+4),-.65,.65)}catch(e){}
+  const near=1/(1+Math.max(0,d-9)/28);g.gain.value=near;let o=g;
+  if(AC.createStereoPanner){o=AC.createStereoPanner();o.pan.value=pan;g.connect(o)}o.connect(AC.destination);
+  const sd=AC.createGain();sd.gain.value=Math.min(1.2,wet/Math.sqrt(near));g.connect(sd);sd.connect(hall());return g}
+function nz(out,type,f0,f1,Q,dur,vol,att=.005){const t=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noiseBuf();
+  f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);n.connect(f);f.connect(g);g.connect(out);n.start(t,Math.random()*.8,dur+.03)}
+// players' own sounds: footfalls on the carpet, the swish of a swing (spikes loudest), a thump when landing a jump
+const WHO={spike:[.2,700,2600,.16],drive:[.15,600,2100,.11],kick:[.17,500,1700,.11],bicycle:[.26,450,1900,.13],serve:[.16,500,1500,.06],serveLegs:[.18,500,1500,.07],pop:[.12,400,900,.035],kickup:[.12,400,1000,.04]};
+let BODYN=0;
+function bodySnd(k,p,v=1){if(!cfg.snd||k!=='step'&&k!=='land'&&!WHO[k]||!AC||AC.state!=='running'||!M||M.paused)return;const now=AC.currentTime;if(now-(bodySnd.t||0)>.05){bodySnd.t=now;BODYN=0}if(++BODYN>6)return;// cap nodes per burst (phones)
+  try{const me=p===M.P[0],out=at3(p.x,p.y+1,p.z,k==='step'?.1:.2);
+    if(k==='step'){nz(out,'lowpass',260+90*v,140,.8,.07,(me?.05:.07)*(.45+.55*v),.003);if(v>.7)nz(out,'bandpass',1800,1200,2,.03,.012,.002)}
+    else if(k==='land'){nz(out,'lowpass',220,90,.9,.13,.13,.004);const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+.1);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(out);o.start(t);o.stop(t+.14)}
+    else{const w=WHO[k];if(w)nz(out,'bandpass',w[1],w[2],1.3,w[0],w[3]*v,w[0]*.45)}}catch(e){}}
 function playTrack(dur){if(!cfg.snd)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return null}
   const out=AC.createGain(),t0=AC.currentTime+.05,bpm=142,s16=60/bpm/4;out.gain.value=.9;out.connect(AC.destination);
   const env=(node,t,a,d,v)=>{node.gain.setValueAtTime(0,t);node.gain.linearRampToValueAtTime(v,t+a);node.gain.exponentialRampToValueAtTime(.0008,t+a+d)};
@@ -1352,8 +1374,9 @@ const ACT={kick:.55,kickup:.5,bicycle:.85,serveLegs:.7,strut:1.6,drive:.55,spike
 function animate(p,m,dt){const b=M.ball,dir=p.dir,sp=Math.hypot(p.vx,p.vz);
   // acceleration (for lean into starts / brace into stops) and landings
   const ax=((p.vz-(m.pvz||0))/Math.max(dt,1e-3))*dir;m.pvz=p.vz;m.acc=(m.acc||0)+(clamp(ax,-90,90)-(m.acc||0))*Math.min(1,dt*8);
-  if(m.wasAir&&p.y<=.05)m.land=.28;m.wasAir=p.y>.15;m.land=Math.max(0,(m.land||0)-dt);
+  if(m.wasAir&&p.y<=.05){m.land=.28;if(m.airT>.25)bodySnd('land',p)}m.airT=p.y>.15?(m.airT||0)+dt:0;m.wasAir=p.y>.15;m.land=Math.max(0,(m.land||0)-dt);
   p.actT=(p.actT||0)+dt;const act=p.act&&p.actT<(ACT[p.act]||.5)?p.act:null,k=act?p.actT/ACT[act]:0;
+  if(p.act&&(p.act!==m.la||p.actT<m.lat)&&p.actT<.2)bodySnd(p.act,p,p.act==='spike'||p.act==='drive'?.75+.25*Math.min(1,Math.hypot(b.vx,b.vz)/60):1);m.la=p.act;m.lat=p.actT;// swing swish
   const coming=M.phase==='rally'&&!b.held&&(b.last!==p.team||(b.hits===1&&p.popped))||(M.slow&&!p.ai)||(M.phase==='serve'&&p.team!==M.server);
   // turn and jog back to base on long retreats, face the play again before arriving
   const toBase=Math.abs(homeZ(p)-p.z),retreat=!coming&&p.vz*dir<-5&&toBase>5&&M.phase==='rally'&&!act;
@@ -1362,6 +1385,7 @@ function animate(p,m,dt){const b=M.ball,dir=p.dir,sp=Math.hypot(p.vx,p.vz);
   const run=Math.min(1,sp/7),air=p.y>.15,t=performance.now()/1000;
   let hipL=0,hipR=0,kneeL=0,kneeR=0,abL=0,abR=0,ankL=0,ankR=0,armR=0,armL=0,elR=-.2,elL=-.2,armRz=0,armLz=0,lean=0,twist=0,crouch=0,sway=0,tilt=0;
   const ph=Math.sin(p.anim),ph2=Math.sin(p.anim*2);
+  {const sg=ph>=0;if(sg!==m.stp&&sp>2.5&&!air&&M.phase!=='replay')bodySnd('step',p,run);m.stp=sg}// footfalls
   if(sp>1.5&&Math.abs(lat)>Math.abs(fwd)*1.2){// side shuffle: legs spread and close, low hips, hands up
     const s2=Math.sin(p.anim*1.4);abL=.12+s2*.28*run;abR=-.12+s2*.28*run;kneeL=kneeR=.45;crouch=.32;armR=armL=-.6;elR=elL=-1;lean=.2;tilt=-Math.sign(lat)*.06;
     ankL=ankR=-.1}
