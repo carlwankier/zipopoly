@@ -29,6 +29,7 @@ build something else that night and add the question to "Open questions" below.
 - Pressure moments (Dec 13): at 4-4 or later the game calls SET POINT / MATCH POINT (or 'WIN BY 2' when tied) before the serve, shows a pulsing badge in the score bar, plays a soft heartbeat with a team-colored edge glow during those points, and calls 'Set/Match point saved!' when the other side wins it. Scoring rules unchanged.
 - Hallway sound (Dec 15): ball sounds are placed where they happen (quieter and echoier at the far end, panned left/right) with a cinder-block hallway echo; players make soft carpet footfalls, swing swishes (spikes loudest) and landing thumps. Sound only: rules and physics unchanged.
 - Medal ceremony (Dec 16): when a match ends (not online, challenges or tutorial), a ~6 s Olympic podium plays before the results: winners on the gold '1' step cheering with gold medals, the other side on the silver '2' step clapping with silver medals, confetti, a short fanfare and an 'OLYMPIC ZIPOPOLY' banner. Tap to skip; it keeps going dimmed behind the results panel. Visual only.
+- Walkout intro (Dec 17): before the first serve of a match (not online, tutorial, challenges, demo or Taft) the camera flies down the hallway, then cuts to each player (opponents first, then you and your partner) striking a pose (double-biceps flex, point at the camera, arms-up cheer; Beckham juggles a kick-up) under a TV-style name card: rank, tier, height, hand and power. ~5 s singles, ~7 s doubles, tap anywhere to skip. Presentation only: rules, tiers and skills unchanged.
 - Computer players scout you (Dec 14): after 2+ winners of the same kind in the last 6 against them, they shift where they stand (spikes: move up; sails: stay deep, no camping; drives: back up; banks: guard the middle) and shade toward a side you keep winning on. 'SCOUTED!' call-out at your next serve; shown in end-of-match stats. Positioning only: rules, tiers and skill unchanged.
 
 ## Official Rulebook v2.0 (Carl's)
@@ -57,6 +58,7 @@ build something else that night and add the question to "Open questions" below.
 - When you keep hitting the same winning shot in real games, do your friends adjust (move up, stay deep, guard a side)? Which shot is hardest to adjust to?
 - Is the real hallway loud and echoey when the ball smacks the walls? Should the game's echo be stronger or softer?
 - After a real match, what do you guys do: handshake, trash talk, a trophy or prize, loser buys something? The game could show it after the medal ceremony.
+- When you guys start a real match, is there a pregame routine (a handshake, a coin flip, a walk-out song, trash talk)? The new walkout intro could show it.
 
 ## Answers from Carl
 
@@ -70,3 +72,4 @@ build something else that night and add the question to "Open questions" below.
 - 2026-12-14: Smarter AI: computer players scout your favorite winning shot and side and reposition to take it away ('SCOUTED!' call-out, end-of-match line). Mix up your shots to beat them.
 - 2026-12-15: Hallway sound: positional ball sounds (far end quieter + echoier, panned left/right), cinder-block echo, carpet footfalls, swing swishes and landing thumps.
 - 2026-12-16: Olympic medal ceremony at the end of every match: gold/silver podium, medals, confetti, fanfare, banner with set scores (tap to skip).
+- 2026-12-17: Walkout intro before every match: camera flies down the hallway, each player strikes a pose under a TV name card (rank, tier, height, hand, power); tap to skip.
