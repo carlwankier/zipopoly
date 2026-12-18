@@ -51,6 +51,8 @@ html,body{margin:0;height:100%;background:var(--navy);overflow:hidden;color:var(
 #cere.on{opacity:1}#cere small{display:block;font:700 12px system-ui,sans-serif;letter-spacing:.22em;color:#ffe48a;opacity:.9}#cere b{display:block;font:28px 'Russo One',sans-serif;color:#ffd23f;margin:4px 0 2px}#cere span{display:block;font:600 15px system-ui,sans-serif;color:#e6ebf2}#cere .md{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;font:700 .75em system-ui;color:#3a2a00;background:radial-gradient(circle at 35% 30%,#fff6c4,#e0b02c 55%,#9a6d10);margin-right:.35em;vertical-align:.12em;text-shadow:none}#cere .md.s{background:radial-gradient(circle at 35% 30%,#fff,#bfc6cf 55%,#6f7884);color:#2a3038}#cere em{display:block;margin-top:10px;font:600 12px system-ui;color:#9fb0c8;font-style:normal;opacity:0;transition:opacity .6s}#cere.tap em{opacity:1}
 #fx{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:22px 'Russo One',sans-serif;pointer-events:none;opacity:0;transition:opacity .25s,transform .6s;text-shadow:0 2px 8px #000}
 #fx.on{opacity:1;transform:translate(-50%,-18px)}
+#calls{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}#calls i{position:absolute;left:0;top:0;display:none;font:15px/1 'Russo One',sans-serif;font-style:normal;color:#10141a;background:#fff;padding:6px 10px 5px;border-radius:12px;border:3px solid var(--c);white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.45);will-change:transform}
+#calls i::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--c);border-bottom:0}#calls i.me{font-size:18px}
 #chk{position:fixed;left:50%;top:18%;transform:translateX(-50%);width:min(420px,90vw);background:rgba(13,27,46,.92);border-radius:16px;padding:12px 16px 14px;text-align:center;pointer-events:none;border-top:4px solid #ff6b6b}
 #chk[hidden]{display:none}#chk b{display:block;font:30px/1.1 'Russo One',sans-serif;color:#ff6b6b;animation:pulse .3s infinite alternate}@keyframes pulse{to{transform:scale(1.06)}}
 #chk span{font:600 14px Rubik,sans-serif}#chk em{display:block;font:600 13px Rubik,sans-serif;color:var(--mute);font-style:normal;margin-top:6px}
@@ -120,6 +122,7 @@ body.rp #cv{filter:saturate(.85) contrast(1.05)}
 <button id="pause" hidden aria-label="Pause">II</button>
 <div id="toast"><b></b><span></span></div>
 <div id="fx"></div>
+<div id="calls"><i></i><i></i><i></i><i></i></div>
 <div id="cere"></div>
 <div id="intro"></div><div id="iskip" hidden>Tap to skip</div>
 <div id="hint" hidden></div>
@@ -1072,6 +1075,23 @@ function point(team,why){if(M.phase!=='rally'&&M.phase!=='serve')return;if(M.cha
   let sub=T[1]+(pq&&pq.t===lo?` · ${pq.match?'Match':'Set'} point saved!`:'')+(rl>=5?` · ${rl}-shot rally`+(rl===St.best&&rl>=8?' (match best)':''):'');const s=M.score;
   if(s[team]>=5&&s[team]-s[lo]>=2){M.sets[team]++;M.log.push([...s]);M.setWon=team;if(M.sets[team]>=M.need)M.win=team;else sub+=` · Set to ${W}`}
   toast(T[0],sub,col,1.9);paintHud();if(!M.chal&&!M.tut)annPoint(team,why,ace,rl,lp,pq,M.win==null&&M.score[team]>=5&&M.score[team]-M.score[1-team]>=2?team:null)}
+// ---- doubles calls: the teammate taking an incoming ball shouts MINE! (your partner shouts YOURS! when it's yours), a pop to your partner is a SET! Speech bubbles over heads ----
+const CALLS=[...document.querySelectorAll('#calls i')],callV=new THREE.Vector3();
+function callSay(p,txt){const i=M.P.indexOf(p),c=M.calls;if(i<0||!c)return;c.b[i]={txt,t:0,me:p===M.P[0]||txt==='YOURS!'};const e=CALLS[i];e.textContent=txt;e.style.setProperty('--c',TCOL[p.team]);e.className=c.b[i].me?'me':'';
+  const fr=p.team===M.P[0].team;tone('triangle',fr?560:470,fr?430:360,.09,fr?.05:.025);setTimeout(()=>tone('triangle',fr?700:590,fr?520:440,.07,fr?.04:.02),70)}
+function callStep(){const b=M.ball,c=M.calls||(M.calls={k:['',''],n:[0,0],at:[-9,-9],who:[null,null],b:[]});if(M.online||M.chal||M.tut||M.phase!=='rally'||b.held)return;const now=M.t;
+  for(const t of[0,1]){const k=M.tk[t];if(!k)continue;
+    if(b.last!==t){const key='i'+M.st.rl;if(c.k[t]!==key){c.k[t]=key;c.n[t]=0;c.who[t]=null}// a new ball is coming to this team
+      if(c.who[t]===k||c.n[t]>=2||now-c.at[t]<.45||b.vz*k.dir>-2||(b.hits===1&&b.lastP&&b.lastP.popped))continue;// only once it's really on its way (not while the other side is still setting)
+      const mate=MATE(k);c.who[t]=k;c.n[t]++;c.at[t]=now;if(k===M.P[0]&&mate)callSay(mate,'YOURS!');else callSay(k,'MINE!')}
+    else if(b.hits===1&&b.lastP&&b.lastP.popped&&k===MATE(b.lastP)){const key='s'+M.st.rl;if(c.k[t]!==key){c.k[t]=key;c.n[t]=0;c.who[t]=k;c.at[t]=now;callSay(b.lastP,'SET!')}}}}
+function callPaint(dt){const c=M&&M.calls,W=innerWidth,H=innerHeight;
+  for(let i=0;i<4;i++){const e=CALLS[i],q=c&&c.b[i],m=models[i];
+    if(!q||!m||!M.P[i]||(M.phase!=='rally'&&M.phase!=='point')||M.cere||M.intro||M.paused){if(e.style.display!=='none')e.style.display='none';if(q&&M&&M.phase!=='rally'&&M.phase!=='point')c.b[i]=null;continue}
+    q.t+=dt;if(q.t>1.15){c.b[i]=null;e.style.display='none';continue}
+    m.g.localToWorld(callV.set(0,6.3,0));callV.project(cam);if(callV.z>1||callV.z<-1){e.style.display='none';continue}
+    const x=clamp((callV.x+1)/2*W,40,W-40),y=clamp((1-callV.y)/2*H-10,60,H-30),k=q.t<.12?.4+q.t/.12*.75:q.t<.22?1.15-(q.t-.12)*1.5:1,o=q.t>.9?1-(q.t-.9)/.25:1;
+    e.style.display='block';e.style.opacity=o.toFixed(2);e.style.transform=`translate(${x.toFixed(0)}px,${(y-(q.t*10)).toFixed(0)}px) translate(-50%,-100%) scale(${k.toFixed(2)})`}}
 // ---- pressure: set point / match point call-outs, HUD badge, heartbeat + edge glow ----
 function press(){if(!M||M.chal||M.tut||M.win!=null)return null;const s=M.score;for(const t of[0,1])if(s[t]>=4&&s[t]-s[1-t]>=1)return{t,match:M.sets[t]+1>=M.need};return s[0]===s[1]&&s[0]>=4?{t:-1}:null}
 const pressTxt=q=>q.t<0?'WIN BY 2':q.match?'MATCH POINT':'SET POINT',TCOL=['#5ea2ff','#ff6b6b'];
@@ -1396,6 +1416,7 @@ function step(dt){
     if(b.held);else if(b.last===t){if(b.hits===1&&b.lastP&&b.lastP.popped)k=MATE(b.lastP)}
     else{let bt=1e9;for(const p of TP(t)){const pt=intercept(p),tt=pt?pt.t-(p===M.tk[t]?.15:0):1e9;if(tt<bt){bt=tt;k=p}}if(bt>=1e9)k=TP(t).reduce((a,p)=>Math.abs(p.z-b.z)<Math.abs(a.z-b.z)?p:a)}
     M.tk[t]=k}
+  if(M.dbl)callStep();
   for(const p of M.P){const[tvx,tvz]=brain(p,dt);
     if(M.phase==='serve'&&p===srvP()){p.vx=p.vz=0}else{const a=150*dt;p.vx+=clamp(tvx-p.vx,-a,a);p.vz+=clamp(tvz-p.vz,-a,a)}
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=G*1.1*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=0}
@@ -1663,7 +1684,7 @@ function render(dt){pressBeat(dt);
     aimLine.visible=false;paintPad();
   }else{if(CK&&CK.g.visible)cereOff();ring.visible=aimLine.visible=target.visible=laneM.visible=false;trail.forEach(m=>m.visible=false);ballM.position.set(Math.sin(performance.now()/700)*2,Math.abs(Math.sin(performance.now()/400))*3+.1,20)}
   dust.rotation.y=Math.sin(performance.now()/9000)*.004;dust.position.y=Math.sin(performance.now()/4000)*.15;
-  juice(dt);partStep(dt);R.shadowMap.needsUpdate=true;
+  juice(dt);partStep(dt);callPaint(dt);R.shadowMap.needsUpdate=true;
   if(composer&&HQ()){finalPass.uniforms.t.value=performance.now()%1000;composer.render()}else R.render(scene,cam);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').classList.remove('on')}
   if(fxT>0){fxT-=dt;if(fxT<=0)$('#fx').classList.remove('on')}}
