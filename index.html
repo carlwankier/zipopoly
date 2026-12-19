@@ -112,6 +112,12 @@ body.rp #cv{filter:saturate(.85) contrast(1.05)}
 #swl{position:fixed;transform:translate(-50%,-140%);font:800 15px Rubik,sans-serif;color:#0d1b2e;background:var(--ball);padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #ctlhelp{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:space-between;padding:0 18px;pointer-events:none;font:700 12px Rubik,sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 4px #000}
 #ctlhelp[hidden]{display:none}
+#cere .md.b{background:radial-gradient(circle at 35% 30%,#ffe2c2,#c47a3a 55%,#6e3a12);color:#2e1606}
+.brk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.brk>div{display:flex;flex-direction:column;gap:6px}.brk>div>div{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.brk small{font:700 10px Rubik,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:center}.brk b{font:700 10px Rubik,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#ffd23f;margin-bottom:-4px}.brk b.bz{color:#e0a46a}
+.tm{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;overflow:hidden;font:600 13px Rubik,sans-serif}.tm>div{padding:6px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tm>div+div{border-top:1px solid rgba(255,255,255,.1)}
+.tm .w{font-weight:800;background:rgba(255,255,255,.07)}.tm .l{opacity:.42}.tm .me{color:var(--ball)}.tm em{font-style:normal;font-size:10px;color:var(--mute);margin-right:5px}.tm i{color:var(--mute)}.tm.nx{border-color:var(--ball);box-shadow:0 0 12px rgba(216,240,60,.35)}
+.pod{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font:700 14px Rubik,sans-serif}.pod span{background:rgba(255,255,255,.07);border-radius:999px;padding:5px 12px}
 </style>
 <div id="press"></div>
 <div id="hud" hidden>
@@ -1104,32 +1110,32 @@ function pressBeat(dt){const e=$('#press'),q=M&&!M.paused&&(M.phase==='serve'||M
   M.hbT=(M.hbT??9)+dt;if(M.hbT>=.14&&M.hbT-dt<.14)tone('sine',66,38,.12,.13);
   const g=Math.max(0,1-M.hbT/.32)*.42+Math.max(0,1-Math.abs(M.hbT-.16)/.14)*.22;e.style.setProperty('--pc',TCOL[q.t]);e.style.opacity=g.toFixed(3)}
 function afterPoint(){if(M.tut)return tutAfter();if(M.chal){M.chal.wait=0;return M.chal.n>=M.chal.max?chalDone():chalFeed()}if(M.rpWhy&&startReplay())return;finishPoint()}
-function finishPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return M.online||M.chal||M.tut?result():startCere()}
+function finishPoint(){if(M.win!=null){M.phase='over';endPowers();sfx('win');return M.online||M.chal||M.tut||(M.tour&&M.tour[0]!=='f'&&M.tour!=='b')?result():startCere()}
   if(M.setWon!=null){M.score=[0,0];M.setWon=null}if(M.lastWin!==M.server&&M.dbl)M.srvIdx[M.lastWin]++;M.server=M.lastWin;setupServe()}
 // ---- Olympic medal ceremony: the match winners take the gold step, the other side the silver; medals, confetti, fanfare. Tap to skip ----
 let CK=null;
 function cereKit(){if(CK)return CK;const g=new THREE.Group(),Z0=MID-4.2,face=(n,c)=>{const t=document.createElement('canvas');t.width=128;t.height=96;const x=t.getContext('2d');x.fillStyle='#f3efe6';x.fillRect(0,0,128,96);x.fillStyle=c;x.fillRect(0,0,128,10);x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n,64,56);const tx=new THREE.CanvasTexture(t);tx.encoding=THREE.sRGBEncoding;return tx};
-  const steps=[[1.55,1.5,'#c99a1e',0xd9a92a],[-1.6,.95,'#8f99a6',0xb9c1cb]].map(([x,h,c,trim],i)=>{const side=new THREE.MeshStandardMaterial({color:0xece7dc,roughness:.7}),fr=new THREE.MeshStandardMaterial({map:face(i+1,c),roughness:.7}),top=new THREE.MeshStandardMaterial({color:trim,roughness:.35,metalness:.55});
-    const m=new THREE.Mesh(new THREE.BoxGeometry(3.05,h,3),[side,side,top,side,fr,side]);m.position.set(x,h/2,Z0);m.rotation.y=Math.PI;m.castShadow=m.receiveShadow=true;g.add(m);return{x,h}});
+  const steps=[[1.55,1.5,'#c99a1e',0xd9a92a],[-1.6,.95,'#8f99a6',0xb9c1cb],[-1.6,.55,'#a8642c',0xb87333]].map(([x,h,c,trim],i)=>{const side=new THREE.MeshStandardMaterial({color:0xece7dc,roughness:.7}),fr=new THREE.MeshStandardMaterial({map:face(i+1,c),roughness:.7}),top=new THREE.MeshStandardMaterial({color:trim,roughness:.35,metalness:.55});
+    const m=new THREE.Mesh(new THREE.BoxGeometry(3.05,h,3),[side,side,top,side,fr,side]);m.position.set(x,h/2,Z0);m.rotation.y=Math.PI;m.castShadow=m.receiveShadow=true;g.add(m);return{x,h,m}});
   g.visible=false;scene.add(g);
   const geo=new THREE.PlaneGeometry(.2,.11),mats=[0xffd23f,0xffffff,0x5ea2ff,0xff6b6b,0xd9a92a].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})),conf=[];
   for(let i=0;i<70;i++){const m=new THREE.Mesh(geo,mats[i%5]);m.visible=false;m.userData={s:Math.random()*6.3,w:2+Math.random()*3};scene.add(m);conf.push(m)}
   return CK={g,steps,Z0,conf,mats}}
-function medal(m,gold,team){const u=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:gold?0xe8b830:0xc4ccd6,metalness:.85,roughness:.28,emissive:gold?0x3a2600:0x1a1d22}),rb=new THREE.MeshStandardMaterial({color:TEAM[team],roughness:.6});
+function medal(m,kind,team){const u=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:{g:0xe8b830,s:0xc4ccd6,b:0xb87333}[kind],metalness:.85,roughness:.28,emissive:{g:0x3a2600,s:0x1a1d22,b:0x2a1406}[kind]}),rb=new THREE.MeshStandardMaterial({color:TEAM[team],roughness:.6});
   const d=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.05,22),mt);d.rotation.x=Math.PI/2;u.add(d);
   for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(.07,.66,.02),rb);r.position.set(s*.11,.33,-.04);r.rotation.z=-s*.33;u.add(r)}
-  u.position.set(0,1.28,m.tz+.03);u.rotation.x=-.12;u.scale.setScalar(.01);m.up.add(u);return u}
+  u.position.set(0,1.28,m.tz+.03);u.rotation.x=-.12;u.scale.setScalar(.01);u.userData.tm=team;u.userData.k=kind;m.up.add(u);return u}
 function startCere(){const k=cereKit(),W=M.win;annResult();M.annRes=1;
   hint.hidden=true;$('#ctlhelp').hidden=true;joyEl.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;$('#smeter').hidden=true;swl.hidden=true;pbtn.hidden=true;spotM.visible=false;drag=null;IN.joy=IN.sw=null;IN.jx=IN.jy=0;$('#toast').classList.remove('on');
-  M.cere={t:0,t0:performance.now(),md:[]};models.forEach(m=>m.g.traverse(o=>{if(o.isSprite)o.visible=false}));hintText();paintHud();M.P.forEach((p,i)=>{const gold=p.team===W,st=k.steps[gold?0:1],mates=TP(p.team),j=mates.indexOf(p),off=mates.length>1?(j?.75:-.75):0;
+  M.cere={t:0,t0:performance.now(),md:[]};const bz=M.tour==='b';k.steps.forEach((s,i)=>s.m.visible=bz?i===2:i<2);models.forEach(m=>m.g.traverse(o=>{if(o.isSprite)o.visible=false}));hintText();paintHud();M.P.forEach((p,i)=>{const gold=p.team===W,st=bz?(gold?k.steps[2]:{x:1.55,h:0}):k.steps[gold?0:1],mates=TP(p.team),j=mates.indexOf(p),off=mates.length>1?(j?.75:-.75):0;
     Object.assign(p,{x:st.x+off,z:k.Z0+(mates.length>1?(j?.25:-.25):0),y:0,vx:0,vz:0,fall:0,fallT:0,strut:0,podY:st.h,podH:st.h,act:gold?'cheer':'clap',actT:0});
-    M.cere.md.push(medal(models[i],gold,p.team))});
+    if(!bz||gold)M.cere.md.push(medal(models[i],gold?(bz?'b':'g'):'s',p.team))});// bronze medal match: 4th place gets no medal
   Object.assign(M.ball,{x:0,y:5,z:k.Z0-10,vx:0,vy:0,vz:0,held:true});M.trail=[];
-  const e=$('#cere'),md=(s,c)=>`<i class="md${s?' s':''}">${c}</i>`;e.innerHTML=`<small>OLYMPIC ZIPOPOLY</small><b>${md(0,1)}${esc(TN(W))}</b><span>${md(1,2)}${esc(TN(1-W))} · ${M.log.map(s=>W?s[1]+'–'+s[0]:s[0]+'–'+s[1]).join(', ')}</span><em>Tap to continue</em>`;e.className='on';
+  const e=$('#cere'),md=(s,c)=>`<i class="md ${s}">${c}</i>`,sc=M.log.map(s=>W?s[1]+'–'+s[0]:s[0]+'–'+s[1]).join(', ');e.innerHTML=(bz?`<small>OLYMPIC ZIPOPOLY · BRONZE MEDAL</small><b style="color:#e0a46a">${md('b',3)}${esc(TN(W))}</b><span>4th: ${esc(TN(1-W))} · ${sc}</span>`:`<small>OLYMPIC ZIPOPOLY${M.tour==='f'?' · GOLD MEDAL MATCH':''}</small><b>${md('g',1)}${esc(TN(W))}</b><span>${md('s',2)}${esc(TN(1-W))} · ${sc}</span>`)+`<em>Tap to continue</em>`;e.className='on';
   [[523,0],[659,.14],[784,.28],[1047,.46]].forEach(([f,d],i)=>setTimeout(()=>tone('triangle',f,f*(i>2?1.003:1),i>2?.7:.16,.07),d*1000))}
 function cereStep(dt){const c=M.cere,k=CK;if(!c)return;c.t=(performance.now()-c.t0)/1000;const t=c.t;k.g.visible=true;
   M.P.forEach(p=>{const gold=p.team===M.win;if(p.actT>(gold?1.7:1.75)){p.act=gold?'cheer':'clap';p.actT=0}p.podY=p.podH+(gold&&t>.8&&t<3.6?Math.max(0,Math.sin((t-.8)*5.6))*.45:0)});
-  c.md.forEach((u,i)=>{const a=clamp((t-1.1-i*.18)/.35,0,1);if(a>0&&!u.userData.pop){u.userData.pop=1;const w=new THREE.Vector3();u.getWorldPosition(w);burst(w.x,w.y,w.z,M.P[i].team===M.win?0xffd23f:0xdfe6ee,14,4);tone('sine',1568,2093,.12,.04)}u.scale.setScalar(Math.max(.01,a<1?a*1.25-Math.max(0,a-.8)*1.25:1))});
+  c.md.forEach((u,i)=>{const a=clamp((t-1.1-i*.18)/.35,0,1);if(a>0&&!u.userData.pop){u.userData.pop=1;const w=new THREE.Vector3();u.getWorldPosition(w);burst(w.x,w.y,w.z,{g:0xffd23f,s:0xdfe6ee,b:0xd08a4a}[u.userData.k],14,4);tone('sine',1568,2093,.12,.04)}u.scale.setScalar(Math.max(.01,a<1?a*1.25-Math.max(0,a-.8)*1.25:1))});
   k.conf.forEach((m,i)=>{const d=m.userData;if(!m.visible){if(t<.25+i*.02)return;m.visible=true;m.position.set((Math.random()*2-1)*(HW-.3),CEIL-.2-Math.random()*(t<.5?0:1),k.Z0+(Math.random()*2-1)*4.5)}
     d.s+=dt*d.w;m.position.y-=dt*(1.4+.5*Math.sin(d.s*.7));m.position.x+=Math.sin(d.s)*dt*.6;m.rotation.set(d.s,d.s*.7,d.s*.3);if(m.position.y<.05){if(t<9)m.position.y=CEIL-.2;else m.visible=false}});
   if(t>2.6&&!c.tp){c.tp=1;$('#cere').classList.add('tap')}
@@ -1789,6 +1795,7 @@ function homeScr(){annStop();$('#intro').classList.remove('on');$('#iskip').hidd
    <button class="b pri" data-a="ladder">${done?'Ladder champion! Replay '+esc(nx.n):'Ladder'} <small>${done?`${N} of ${N} beaten`:`Next: ${esc(nx.n)} · ${nx.t} tier · ${lad()}/${N}`}</small></button>
    <button class="b" data-a="pickme">Playing as ${esc(ME.n)} ${tierB(ME.t)}</button>
    <div class="opts"><button class="b" data-a="pick">Quick match <small>1 v 1</small></button><button class="b" data-a="doubles">Doubles <small>2 v 2</small></button></div>
+   <button class="b" data-a="tour">Olympic Tournament <small>${(()=>{const T=tourT(),k=T&&tourMine(T);return k?TRD[k[0]]+' vs '+esc(tourPair(T,k).find(n=>n!==ME.n)):T?'Finished · start a new one':'8-player bracket · play for gold'})()}</small></button>
    <button class="b${cfg.tutDone?'':' hot'}" data-a="tut">${cfg.tutDone?'Controls tutorial':'New here? Learn the controls'} <small>2 minutes</small></button>
    <button class="b" data-a="taft">Warm up vs Taft <small>Practice bot · really bad</small></button>
    <button class="b" data-a="online">Play a friend online <small>Room code</small></button>
@@ -1855,14 +1862,39 @@ function statTable(){const S=M.st,w=S.w,f=(t,...k)=>k.reduce((a,x)=>a+(w[t][x]||
   return`<table class="mst"><tr><th style="color:#5ea2ff">${esc(TN(0))}</th><th></th><th style="color:#ff6b6b">${esc(TN(1))}</th></tr>${rows.filter((r,i)=>!i||r[1]||r[2]).map(r=>`<tr><td>${r[1]}</td><td class="k">${r[0]}</td><td>${r[2]}</td></tr>`).join('')}<tr><td colspan="3" class="k">Longest rally: <b>${S.best} shot${S.best>1?'s':''}</b>${S.wh?` · Your whiffs: ${S.wh}`:''}${M.rdK&&M.rdK[1]?`<br>${esc(TN(1))} scouted your <b>${RDK[M.rdK[1]][0]}</b>`:''}</td></tr></table>`}
 function result(){if(!M.annRes)annResult();const won=M.win===0,o=M.opp;const cr=careerAdd(won);hint.hidden=true;$('#ctlhelp').hidden=true;joyEl.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;
   if(won&&M.ladder&&LADDER.indexOf(o)===lad()){cfg.ladder[ME.n]=lad()+1;save()}
-  const nx=LADDER[lad()];
+  const nx=LADDER[lad()],T=M.tour&&tourT();if(T&&!T.w[M.tour]){T.w[M.tour]=won?ME.n:o.n;tourAdv(T)}
+  const tl=T&&{q:won?'Into the semifinals!':'Out in the quarterfinals.',s:won?"You're in the gold medal match!":'On to the bronze medal match.',f:won?'Olympic champion! Gold medal.':'Silver medal.',b:won?'Bronze medal!':'4th place. So close.'}[M.tour[0]];
   show(`<div class="panel"><div><div class="res" style="color:${won?'#d8f03c':'#ff6b6b'}">${won?(M.dbl?'You two win!':'You win!'):esc(TN(1))+(M.dbl?' win':' wins')}</div>
    <div class="sets">${M.log.map(s=>s.join('–')).join(' · ')}</div>
    ${statTable()}
    ${cr?`<p class="tag" style="max-width:none"><b style="color:var(--ball)">+${cr.xp} XP</b>${cr.up?` · <b style="color:#7cff6b">Level up! Level ${cr.lvl}: ${titleOf(cr.lvl)}</b>`:''}${cr.unl.length?` · Unlocked ${cr.unl.join(', ')} ball trail`:''}</p>`:''}
+   ${T?`<p class="tag" style="max-width:none"><b style="color:#ffd23f">Olympic Tournament · ${TRD[M.tour[0]]}:</b> ${tl}</p>`:''}
    ${won&&M.ladder?`<p class="tag">${nx?`Ladder: ${lad()}/${LADDER.length}. Up next: ${esc(nx.n)} (${nx.t}).`:'You beat the whole ladder. Champion of the hallway.'}</p>`:''}</div>
-   <div class="row">${won&&M.ladder&&nx?`<button class="b pri" data-a="ladder">Next: ${esc(nx.n)}</button>`:''}
-   <button class="b ${won&&M.ladder&&nx?'':'pri'}" data-a="rematch">Rematch</button><button class="b" data-a="home">Menu</button></div></div>`)}
+   <div class="row">${T?'<button class="b pri" data-a="tour">Bracket</button><button class="b" data-a="home">Menu</button>':`${won&&M.ladder&&nx?`<button class="b pri" data-a="ladder">Next: ${esc(nx.n)}</button>`:''}
+   <button class="b ${won&&M.ladder&&nx?'':'pri'}" data-a="rematch">Rematch</button><button class="b" data-a="home">Menu</button>`}</div></div>`)}
+// ---- Olympic Tournament: 8-player knockout (quarterfinals, semifinals, gold and bronze medal matches). You play your matches; the others are decided by rank with some luck.
+const TRD={q:'Quarterfinal',s:'Semifinal',f:'Gold medal match',b:'Bronze medal match'},TK=['q0','q1','q2','q3','s0','s1','b','f'],tRO=k=>k[0]==='q'?0:k[0]==='s'?1:2;
+const tourT=()=>cfg.tour&&cfg.tour.me===ME.n&&cfg.tour.f?cfg.tour:null;
+function tourNew(){const pool=ROSTER.filter(o=>o.r&&o!==ME).sort(()=>Math.random()-.5).slice(0,7);cfg.tour={me:ME.n,f:[ME,...pool].sort((a,b)=>rv(a)-rv(b)).map(o=>o.n),w:{}};save();tourScr()}
+function tourPair(T,k){const w=T.w,lo=k2=>{const p=tourPair(T,k2);return w[k2]?p.find(n=>n!==w[k2]):null};
+  if(k[0]==='q')return[[0,7],[3,4],[2,5],[1,6]][+k[1]].map(j=>T.f[j]);if(k[0]==='s')return[w['q'+k[1]*2]||null,w['q'+(k[1]*2+1)]||null];return k==='f'?[w.s0||null,w.s1||null]:[lo('s0'),lo('s1')]}
+const tourMine=T=>TK.find(k=>{const p=tourPair(T,k);return p[0]&&p[1]&&!T.w[k]&&p.includes(T.me)});
+function tourSim(a,b){const r=n=>clamp(rv(ROSTER.find(o=>o.n===n)||{}),1,20);return Math.random()<1/(1+Math.exp((r(a)-r(b))/4))?a:b}
+function tourAdv(T){for(let ch=1;ch;){ch=0;const k0=tourMine(T),lim=k0?tRO(k0):9;// the rest of a round plays out once your match in it is done
+  for(const k of TK){const p=tourPair(T,k);if(p[0]&&p[1]&&!T.w[k]&&!p.includes(T.me)&&tRO(k)<lim){T.w[k]=tourSim(p[0],p[1]);ch=1}}}save()}
+function tourGo(){const T=tourT(),k=T&&tourMine(T);if(!k)return tourScr();const o=ROSTER.find(x=>x.n===tourPair(T,k).find(n=>n!==T.me));newMatch(o,false);M.tour=k;toast(TRD[k[0]].toUpperCase(),$('#toast span').textContent,'#ffd23f',2.8)}
+function tourScr(){const T=tourT();if(!T)return tourNew();tourAdv(T);const k=tourMine(T),w=T.w,done=w.f&&w.b;
+  const nm=n=>n?`<span class="${n===T.me?'me':''}"><em>${T.f.indexOf(n)+1}</em>${esc(n)}</span>`:'<i>—</i>',
+    box=key=>{const p=tourPair(T,key),v=w[key];return`<div class="tm${k===key?' nx':''}">${p.map(n=>`<div class="${v?(v===n?'w':'l'):''}">${nm(n)}</div>`).join('')}</div>`};
+  const sil=w.f&&tourPair(T,'f').find(n=>n!==w.f),me=T.me,out=!k&&!done?'':
+    k?`${{q:'Quarterfinal',s:'Semifinal',f:'Gold medal match',b:'Bronze medal match'}[k[0]]} next.`:w.f===me?'You won gold! Olympic champion of the hallway.':sil===me?'You won silver.':w.b===me?'You won bronze.':tourPair(T,'b').includes(me)?'You finished 4th.':'You went out in the quarterfinals.';
+  show(`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2>Olympic Tournament</h2><button class="b" data-a="home" style="flex:0 0 auto">Back</button></div>
+   <p class="tag" style="max-width:none;margin:0">8 players, seeded by rank. Win three matches for gold. Semifinal losers play for bronze.</p>
+   <div class="brk"><div><small>Quarterfinals</small><div>${['q0','q1','q2','q3'].map(box).join('')}</div></div><div><small>Semifinals</small><div>${box('s0')}${box('s1')}</div></div>
+    <div><small>Medals</small><div><b>Gold</b>${box('f')}<b class="bz">Bronze</b>${box('b')}</div></div></div>
+   ${done?`<div class="pod"><span style="color:#ffd23f">1 ${esc(w.f)}</span><span style="color:#d4dbe4">2 ${esc(sil)}</span><span style="color:#e0a46a">3 ${esc(w.b)}</span></div>`:''}
+   <p class="tag" style="max-width:none;margin:0"><b style="color:var(--ball)">${out}</b></p>
+   <div class="btns">${k?`<button class="b pri" data-a="tgo">Play ${TRD[k[0]]} <small>vs ${esc(tourPair(T,k).find(n=>n!==me))}</small></button>`:''}<button class="b${k?'':' pri'}" data-a="tnew">New tournament${k?' <small>starts over</small>':''}</button></div></div>`)}
 function pause(){if(!M)return;if(M.online){show(`<div class="panel" style="max-width:360px"><h2>Online match</h2><p class="tag">The game keeps going while this is open.</p><div class="btns"><button class="b pri" data-a="resume">Back to the game</button><button class="b" data-a="home">Leave match</button></div></div>`);return}M.paused=true;drag=null;IN.joy=IN.sw=null;IN.jx=IN.jy=0;joyEl.hidden=true;swl.hidden=true;padEl.hidden=true;$('#abtn').hidden=true;$('#smeter').hidden=true;show(`<div class="panel" style="max-width:360px"><h2>Paused</h2><div class="btns">
   <button class="b pri" data-a="resume">Resume</button><button class="b" data-a="rematch">Restart match</button><button class="b" data-a="home">Quit to menu</button></div></div>`)}
 function resume(){if(M){M.paused=false;hide();padEl.hidden=PRO()||!!M.intro;paintAbtn();if(M.intro){$('#abtn').hidden=true;hint.hidden=true}hintText()}}
@@ -1872,7 +1904,7 @@ const acts={home:homeScr,pick:pickScr,how:howScr,resume,
   play:v=>newMatch(ROSTER[+v],false),
   chals:chalScr,chalbd:v=>chalBoard(v,null,false),chalgo:v=>newMatch(TAFT,false,false,null,v),taft:()=>newMatch(TAFT,false),
   career:()=>careerScr(),tut:()=>startTutorial(),tutplay:()=>newMatch(TAFT,false),online:()=>onlineScr(),ohost:()=>hostRoom(),ojoin:()=>joinRoom(),trail:v=>{cfg.trail=v;save();careerScr()},
-  rematch:()=>newMatch(M.opp,M.ladder,M.demo,M.dbl),
+  rematch:()=>{const t=M.tour;newMatch(M.opp,M.ladder,M.demo,M.dbl);if(t)M.tour=t},tour:()=>tourScr(),tgo:tourGo,tnew:tourNew,
   doubles:()=>doublesScr(),dstart:()=>{const g=id=>ROSTER.find(o=>o.n===$('#'+id).value);const d={mate:g('dmate'),opps:[g('do1'),g('do2')]};
     if(new Set([ME.n,d.mate.n,d.opps[0].n,d.opps[1].n]).size<4){$('#derr2').textContent='Pick four different players.';return}cfg.dbl=[d.mate.n,d.opps[0].n,d.opps[1].n];save();newMatch(d.opps[0],false,false,d)},
   opt:v=>{if(v==='ctrl')cfg.ctrl=PRO()?'easy':'pro';else if(v==='rp')cfg.rp=cfg.rp===false;else if(v==='assist')cfg.assist=cfg.assist===false;else if(v==='ann')cfg.ann={voice:'text',text:'off',off:'voice'}[annMode()];else if(v==='sets')cfg.sets=cfg.sets===3?1:3;else if(v==='gfx'){cfg.gfx=cfg.gfx==='low'?'high':'low';applyGfx()}else cfg[v]=!cfg[v];save();homeScr()}};
